@@ -424,7 +424,7 @@ html,body{
   overflow:hidden;
 }
  
-#v2-controls{display:flex;align-items:center;gap:8px;padding:6px 12px;flex-shrink:0;background:var(--bg)}
+#v2-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:6px 12px;flex-shrink:0;background:var(--bg)}
 #v2-controls[hidden],#v2-budget[hidden],#v2-price-fields[hidden]{display:none!important}
 #v2-controls button,#v2-budget button{border:1px solid var(--border2);border-radius:11px;background:var(--surface);color:var(--text);font:600 12px system-ui;padding:7px 11px;cursor:pointer}
 #v2-budget{padding:9px 14px 11px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--surface)}
@@ -457,7 +457,7 @@ html,body{
     <button id="tab-food" class="list-tab" type="button" role="tab" aria-selected="true" onclick="switchList('food')">🥑 מזון וסופר</button>
     <button id="tab-general" class="list-tab" type="button" role="tab" aria-selected="false" onclick="switchList('general')">⌂ קניות אחרות</button>
   </nav>
-  <div id="v2-controls" hidden><button type="button" onclick="addPersonalCategory()">+ קטגוריה אישית</button><button type="button" onclick="editTotalBudget()">הגדרת תקציב</button></div>
+  <div id="v2-controls" hidden><button type="button" onclick="addPersonalCategory()">+ קטגוריה אישית</button><button type="button" onclick="editTotalBudget()">הגדרת תקציב</button><button id="v2-budget-toggle" type="button" aria-controls="v2-budget" aria-expanded="false" onclick="toggleBudgetGraph()">הצג גרף</button></div>
   <section id="v2-budget" hidden aria-label="תקציב והוצאות"><div class="v2-budget-head"><strong>תקציב והוצאות</strong><button type="button" onclick="editTotalBudget()">עריכה</button></div><div class="v2-budget-numbers"><span>שולם בפועל<b id="v2-spent">₪0</b></span><span>מתוכנן לפריטים פתוחים<b id="v2-planned">₪0</b></span><span>תקציב כולל<b id="v2-limit">—</b></span></div><div class="v2-budget-track" id="v2-track"><div id="v2-budget-fill"></div></div><div class="v2-budget-numbers"><span id="v2-balance"></span><button type="button" onclick="resetExpensePeriod()">איפוס תקופה</button></div></section>
   <!-- Main screen -->
   <div id="main-screen">
@@ -576,6 +576,9 @@ function editTotalBudget(){const old=storedLimit(),x=window.prompt('התקציב
 function expenseHistory(){try{const x=JSON.parse(localStorage.getItem(EXPENSE_KEY)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch{return {}}}
 function archiveExpenses(rows){if(activeList!=='general')return;const log=expenseHistory();for(const it of rows)if(it.done&&Number.isFinite(it.price)&&it.price>=0)log[it.id]={price:it.price,date:new Date().toISOString()};localStorage.setItem(EXPENSE_KEY,JSON.stringify(log))}
 function resetExpensePeriod(){if(!window.confirm('לאפס את ההוצאות שנצברו? המחירים ברשימה הנוכחית לא יימחקו.'))return;localStorage.removeItem(EXPENSE_KEY);render()}
+const BUDGET_VIS_KEY='carty-v2:budget-graph-visible';
+function budgetGraphVisible(){try{return localStorage.getItem(BUDGET_VIS_KEY)==='1'}catch{return false}}
+function toggleBudgetGraph(){try{localStorage.setItem(BUDGET_VIS_KEY,budgetGraphVisible()?'0':'1');renderBudget()}catch{showToast('לא ניתן לשמור את הגדרת התצוגה')}}
 function renderBudget(){
  const show=activeList==='general';document.getElementById('v2-controls').hidden=!show;
  const panel=document.getElementById('v2-budget');if(!show){panel.hidden=true;return}
@@ -583,7 +586,8 @@ function renderBudget(){
  const archived=Object.values(log).reduce((s,x)=>s+(Number.isFinite(x.price)?x.price:0),0);
  const paid=archived+items.filter(i=>i.done&&Number.isFinite(i.price)&&!Object.hasOwn(log,i.id)).reduce((s,i)=>s+i.price,0);
  const planned=items.filter(i=>!i.done).reduce((s,i)=>s+(Number.isFinite(i.budget)?i.budget:Number.isFinite(i.price)?i.price:0),0);
- panel.hidden=!(limit>0||Object.keys(log).length||items.some(i=>Number.isFinite(i.price)||Number.isFinite(i.budget)));
+ const expanded=budgetGraphVisible();panel.hidden=!expanded;
+ const toggle=document.getElementById('v2-budget-toggle');toggle.setAttribute('aria-expanded',String(expanded));toggle.textContent=expanded?'הסתר גרף':'הצג גרף';
  const fmt=n=>'₪'+n.toLocaleString('he-IL',{maximumFractionDigits:2});
  document.getElementById('v2-spent').textContent=fmt(paid);document.getElementById('v2-planned').textContent=fmt(planned);document.getElementById('v2-limit').textContent=limit>0?fmt(limit):'לא הוגדר';
  const f=document.getElementById('v2-budget-fill');f.style.width=(limit>0?Math.min(100,paid/limit*100):0)+'%';f.classList.toggle('over',limit>0&&paid>limit);document.getElementById('v2-track').hidden=!(limit>0);
