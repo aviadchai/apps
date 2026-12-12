@@ -523,6 +523,16 @@ html,body{
     <div class="conf-btns"><button type="button" class="conf-cancel" id="rename-cancel">ביטול</button><button class="conf-ok" style="background:var(--accent)" id="rename-save">שמור</button></div>
   </form>
 </dialog>
+<dialog id="v2-paid-dialog" class="conf-dialog" style="margin:auto;color:var(--text)" dir="rtl">
+  <form id="v2-paid-form">
+    <p id="v2-paid-title">כמה עלה לך?</p>
+    <p id="v2-paid-budget" style="font-size:12px;color:var(--muted)"></p>
+    <label for="v2-paid-input" style="display:block;font-size:12px;margin-bottom:6px">מחיר כולל ששולם בפועל (₪)</label>
+    <input id="v2-paid-input" type="number" min="0" step="0.01" inputmode="decimal" required placeholder="0.00" style="width:100%;box-sizing:border-box;border:1px solid var(--border2);background:var(--surface2);color:var(--text);padding:10px;border-radius:10px;font-size:16px;margin-bottom:12px">
+    <div class="conf-btns"><button type="button" class="conf-cancel" id="v2-paid-cancel">ביטול</button><button type="submit" class="conf-ok" style="background:var(--accent)">שמור וסמן ✓</button></div>
+    <button type="button" id="v2-paid-skip" style="background:transparent;color:var(--muted);border:0;padding:10px;font-size:12px;width:100%">סמן בלי להזין מחיר</button>
+  </form>
+</dialog>
 <div id="item-popup">
   <button class="popup-close" onclick="closePopup()">×</button>
   <div id="item-popup-content"></div>
@@ -660,6 +670,7 @@ function switchList(next,navigate=true){
  if(!(next in listDocs)||next===activeList)return;
  if(_finishingShopping){showToast('יש להמתין לסיום הקנייה');return;}
  hideConfirm();closeToast();
+ if(document.getElementById('v2-paid-dialog').open)document.getElementById('v2-paid-dialog').close();
  listsByType[activeList]=items;
  activeList=next;items=listsByType[next];
  collapsedCats=new Set(JSON.parse(localStorage.getItem(next==='food'?'carty-v2:collapsed_cats':'carty-v2:collapsed_cats_general')||'[]'));
@@ -1234,10 +1245,24 @@ function checkCatComplete(prevItems) {
   }
 }
 
-function toggle(id) {
+let pendingPaidId=null;
+function requestPaidPrice(it){
+ const dialog=document.getElementById('v2-paid-dialog');
+ if(dialog.open)return;
+ pendingPaidId=it.id;
+ document.getElementById('v2-paid-title').textContent='כמה עלה לך '+it.name+'?';
+ document.getElementById('v2-paid-budget').textContent='התקציב שהגדרת: ₪'+it.budget.toLocaleString('he-IL');
+ const input=document.getElementById('v2-paid-input');
+ input.value=Number.isFinite(it.price)?String(it.price):'';
+ dialog.showModal();input.focus();
+}
+function toggle(id,confirmedPrice=false) {
   if (_finishingShopping) return;
   const it = items.find(i => i.id === id);
   if (!it) return;
+  if(!confirmedPrice&&!it.done&&activeList==='general'&&Number.isFinite(it.budget)){
+    requestPaidPrice(it);return;
+  }
   const prev = items.map(i => ({...i}));
   it.done = !it.done;
   if (it.done) it.missing = false;
@@ -1248,6 +1273,22 @@ function toggle(id) {
   markItemAnimation(id, it.done ? 'done' : 'uncheck');
   persistItems();
 }
+document.getElementById('v2-paid-form').addEventListener('submit',e=>{
+ e.preventDefault();
+ const input=document.getElementById('v2-paid-input'),value=input.valueAsNumber;
+ const it=activeList==='general'?items.find(i=>i.id===pendingPaidId):null;
+ if(!it||it.done||_finishingShopping||!Number.isFinite(value)||value<0)return;
+ it.price=value;
+ document.getElementById('v2-paid-dialog').close();
+ toggle(it.id,true);
+});
+document.getElementById('v2-paid-skip').onclick=()=>{
+ const it=activeList==='general'?items.find(i=>i.id===pendingPaidId):null;
+ document.getElementById('v2-paid-dialog').close();
+ if(it&&!it.done&&!_finishingShopping)toggle(it.id,true);
+};
+document.getElementById('v2-paid-cancel').onclick=()=>document.getElementById('v2-paid-dialog').close();
+document.getElementById('v2-paid-dialog').addEventListener('close',()=>{if(!document.getElementById('v2-paid-dialog').open)pendingPaidId=null});
 let _confirmCb = null;
 function showConfirm(msg, onOk, okLabel = 'מחק') {
   document.getElementById('conf-msg').textContent = msg;
