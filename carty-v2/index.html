@@ -2318,49 +2318,42 @@ function stopMic(){
  },3500);
  try{session.rec.stop();}catch{finishMic(session,true,'לא התקבל תמלול. אפשר לנסות שוב.');try{session.rec.abort();}catch{}}
 }
-async function toggleMic(){
- if(micSession){stopMic();return;}
- const SR=[window.SpeechRecognition,window.webkitSpeechRecognition].find(api=>api&&typeof api.available==='function'&&'processLocally' in api.prototype);
- if(!SR){keyboardDictation(true);return;}
- const session={rec:null,transcript:'',stopping:false,timer:null};
- micSession=session;
- micStatus('בודק אם הכתבה מקומית בעברית זמינה…',true);
- session.timer=setTimeout(()=>{if(micSession===session){finishMic(session);keyboardDictation();}},5000);
- try{
-   const available=await SR.available({langs:['he-IL'],processLocally:true});
-   if(micSession!==session)return;
-   if(available!=='available'){finishMic(session);keyboardDictation();return;}
-   clearTimeout(session.timer);
-   const rec=session.rec=new SR();
-   rec.lang='he-IL';
-   rec.processLocally=true;
-   rec.continuous=false;
-   rec.interimResults=false;
-   rec.onstart=()=>{
-     if(micSession!==session||session.stopping)return;
-     clearTimeout(session.timer);
-     micStatus('מקשיב… לחץ שוב לסיום.',true);
-   };
-   rec.onresult=e=>{
-     if(micSession!==session)return;
-     session.transcript=Array.from(e.results).filter(result=>result.isFinal).map(result=>result[0]?.transcript?.trim()).filter(Boolean).join(' ');
-   };
-   rec.onend=()=>finishMic(session,true,'לא התקבל תמלול. אפשר לנסות שוב או להשתמש במיקרופון של המקלדת.');
-   rec.onerror=e=>finishMic(session,false,/not-allowed|service-not-allowed/.test(e.error)?'אין הרשאה למיקרופון. אפשר להשתמש במיקרופון של המקלדת.':'התמלול לא הושלם. אפשר לנסות שוב או להשתמש במיקרופון של המקלדת.');
-   session.timer=setTimeout(()=>{
-     if(micSession!==session)return;
-     finishMic(session);
-     try{rec.abort();}catch{}
-     keyboardDictation();
-   },12000);
-   rec.start();
- }catch{
-   if(micSession!==session)return;
-   finishMic(session);
-   keyboardDictation();
- }
+let voiceSession=null, voiceStarting=false;
+function voiceState(active){
+  const b=document.getElementById('mic-btn');
+  b.setAttribute('aria-pressed',String(active));
+  b.setAttribute('aria-label',active?'סיום הקלטה':'הכתבה קולית');
+  b.style.color=active?'#ef4444':'';
+  b.style.boxShadow=active?'0 0 0 3px rgba(239,68,68,.25)':'';
 }
-window.addEventListener('pagehide',cancelMic);
+async function toggleMic(){
+  if(voiceSession){try{voiceSession.stop()}catch{}return}
+  if(voiceStarting)return;
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){showToast('השתמש במיקרופון של המקלדת להכתבה');return}
+  voiceStarting=true;
+  try{
+    let local=false;
+    if(typeof SR.available==='function'&&'processLocally' in SR.prototype){
+      try{local=(await SR.available({langs:['he-IL'],processLocally:true}))==='available'}catch{}
+    }
+    const rec=new SR(), input=document.getElementById('txt'), original=input.value.trim();
+    rec.lang='he-IL';rec.interimResults=true;rec.continuous=false;
+    if('processLocally' in rec)rec.processLocally=local;
+    voiceSession=rec;
+    rec.onstart=()=>voiceState(true);
+    rec.onresult=e=>{
+      const transcript=Array.from(e.results,x=>x[0].transcript).join(' ').trim();
+      input.value=[original,transcript].filter(Boolean).join(' ');
+      autoResize(input);
+    };
+    const reset=()=>{if(voiceSession===rec){voiceSession=null;voiceState(false)}};
+    rec.onend=reset;
+    rec.onerror=e=>{reset();showToast(e.error==='not-allowed'?'יש לאפשר גישה למיקרופון בהגדרות הדפדפן':'התמלול לא הצליח. אפשר לנסות שוב או להשתמש במקלדת')};
+    rec.start();
+  }catch{voiceSession=null;voiceState(false);showToast('לא ניתן להפעיל הקלטה. נסה את המיקרופון במקלדת')}
+  finally{voiceStarting=false}
+}
 </script>
 <script>
 if ('serviceWorker' in navigator) {
