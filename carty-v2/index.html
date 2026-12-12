@@ -423,6 +423,20 @@ html,body{
   min-height:0;
   overflow:hidden;
 }
+ 
+#v2-controls{display:flex;align-items:center;gap:8px;padding:6px 12px;flex-shrink:0;background:var(--bg)}
+#v2-controls[hidden],#v2-budget[hidden],#v2-price-fields[hidden]{display:none!important}
+#v2-controls button,#v2-budget button{border:1px solid var(--border2);border-radius:11px;background:var(--surface);color:var(--text);font:600 12px system-ui;padding:7px 11px;cursor:pointer}
+#v2-budget{padding:9px 14px 11px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--surface)}
+.v2-budget-head,.v2-budget-numbers{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px}
+.v2-budget-numbers{margin-top:7px;color:var(--muted);font-size:11px;flex-wrap:wrap}
+.v2-budget-numbers b{color:var(--text);font-size:14px;display:block}
+.v2-budget-track{height:6px;margin-top:8px;background:var(--surface3);border-radius:8px;overflow:hidden}
+#v2-budget-fill{height:100%;background:var(--accent);border-radius:8px;transition:width .25s ease}
+#v2-budget-fill.over{background:var(--danger)}
+#v2-price-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;text-align:right}
+#v2-price-fields label{font-size:12px;color:var(--muted);display:grid;gap:5px}
+#v2-price-fields input{width:100%;min-width:0;border:1px solid var(--border2);background:var(--surface2);color:var(--text);padding:9px;border-radius:9px;font:inherit;font-size:16px}
 </style>
 </head>
 <body>
@@ -443,6 +457,8 @@ html,body{
     <button id="tab-food" class="list-tab" type="button" role="tab" aria-selected="true" onclick="switchList('food')">🥑 מזון וסופר</button>
     <button id="tab-general" class="list-tab" type="button" role="tab" aria-selected="false" onclick="switchList('general')">⌂ קניות אחרות</button>
   </nav>
+  <div id="v2-controls" hidden><button type="button" onclick="addPersonalCategory()">+ קטגוריה אישית</button><button type="button" onclick="editTotalBudget()">הגדרת תקציב</button></div>
+  <section id="v2-budget" hidden aria-label="תקציב והוצאות"><div class="v2-budget-head"><strong>תקציב והוצאות</strong><button type="button" onclick="editTotalBudget()">עריכה</button></div><div class="v2-budget-numbers"><span>שולם בפועל<b id="v2-spent">₪0</b></span><span>מתוכנן לפריטים פתוחים<b id="v2-planned">₪0</b></span><span>תקציב כולל<b id="v2-limit">—</b></span></div><div class="v2-budget-track" id="v2-track"><div id="v2-budget-fill"></div></div><div class="v2-budget-numbers"><span id="v2-balance"></span><button type="button" onclick="resetExpensePeriod()">איפוס תקופה</button></div></section>
   <!-- Main screen -->
   <div id="main-screen">
     <div class="body">
@@ -502,6 +518,7 @@ html,body{
   <form id="rename-form">
     <p id="rename-label">עריכת שם המוצר</p>
     <input id="rename-input" aria-labelledby="rename-label" autocomplete="off" required maxlength="120">
+    <div id="v2-price-fields" hidden><label>תקציב למוצר (₪)<input id="v2-item-budget" type="number" min="0" step="0.01" inputmode="decimal"></label><label>מחיר בפועל (₪)<input id="v2-item-price" type="number" min="0" step="0.01" inputmode="decimal"></label></div>
     <div id="rename-error" role="alert"></div>
     <div class="conf-btns"><button type="button" class="conf-cancel" id="rename-cancel">ביטול</button><button class="conf-ok" style="background:var(--accent)" id="rename-save">שמור</button></div>
   </form>
@@ -548,7 +565,31 @@ const FOOD_CATS = ['ירקות ופירות','מאפייה','חלב וביצים
 const listsByType = {food:[], general:[]};
 let activeList = window.location.hash === '#general' ? 'general' : 'food';
 let items = listsByType[activeList];
-function listCats(){return activeList === 'general' ? GENERAL_CATS : FOOD_CATS;}
+
+const PERSONAL_KEY='carty-v2:personal-categories',LIMIT_KEY='carty-v2:total-budget',EXPENSE_KEY='carty-v2:expense-history';
+let personalCats=[];try{const stored=JSON.parse(localStorage.getItem(PERSONAL_KEY)||'[]');if(Array.isArray(stored))personalCats=stored.filter(validPersonalCategory)}catch{}
+function validPersonalCategory(n){return typeof n==='string'&&n.length>=2&&n.length<=35&&/^[\p{L}\p{N} _-]+$/u.test(n)&&!['__proto__','constructor','prototype'].includes(n.toLowerCase())}
+function listCats(){return activeList==='general'?[...new Set([...GENERAL_CATS.filter(c=>c!=='אחר'),...personalCats,'אחר'])]:FOOD_CATS;}
+function addPersonalCategory(){const n=window.prompt('שם הקטגוריה האישית');if(n===null)return;const name=n.trim();if(!validPersonalCategory(name)){showToast('שם קטגוריה: 2–35 אותיות, מספרים או רווחים');return}if(listCats().includes(name)){showToast('הקטגוריה כבר קיימת');return}try{localStorage.setItem(PERSONAL_KEY,JSON.stringify([...personalCats,name]));personalCats.push(name);showToast('הקטגוריה נוספה לבחירת הקטגוריות: '+esc(name));render()}catch{showToast('לא ניתן לשמור קטגוריה')}}
+function storedLimit(){const x=localStorage.getItem(LIMIT_KEY);return x===null?null:Number(x)}
+function editTotalBudget(){const old=storedLimit(),x=window.prompt('התקציב הכולל לקניות אחרות בשקלים. השאר ריק לביטול התקציב.',old===null?'':String(old));if(x===null)return;const n=Number(x.trim());if(x.trim()&&(!Number.isFinite(n)||n<=0)){showToast('יש להזין סכום חיובי');return}try{if(x.trim())localStorage.setItem(LIMIT_KEY,String(n));else localStorage.removeItem(LIMIT_KEY);render()}catch{showToast('שמירת התקציב נכשלה')}}
+function expenseHistory(){try{const x=JSON.parse(localStorage.getItem(EXPENSE_KEY)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch{return {}}}
+function archiveExpenses(rows){if(activeList!=='general')return;const log=expenseHistory();for(const it of rows)if(it.done&&Number.isFinite(it.price)&&it.price>=0)log[it.id]={price:it.price,date:new Date().toISOString()};localStorage.setItem(EXPENSE_KEY,JSON.stringify(log))}
+function resetExpensePeriod(){if(!window.confirm('לאפס את ההוצאות שנצברו? המחירים ברשימה הנוכחית לא יימחקו.'))return;localStorage.removeItem(EXPENSE_KEY);render()}
+function renderBudget(){
+ const show=activeList==='general';document.getElementById('v2-controls').hidden=!show;
+ const panel=document.getElementById('v2-budget');if(!show){panel.hidden=true;return}
+ const log=expenseHistory(),limit=storedLimit();
+ const archived=Object.values(log).reduce((s,x)=>s+(Number.isFinite(x.price)?x.price:0),0);
+ const paid=archived+items.filter(i=>i.done&&Number.isFinite(i.price)&&!Object.hasOwn(log,i.id)).reduce((s,i)=>s+i.price,0);
+ const planned=items.filter(i=>!i.done).reduce((s,i)=>s+(Number.isFinite(i.budget)?i.budget:Number.isFinite(i.price)?i.price:0),0);
+ panel.hidden=!(limit>0||Object.keys(log).length||items.some(i=>Number.isFinite(i.price)||Number.isFinite(i.budget)));
+ const fmt=n=>'₪'+n.toLocaleString('he-IL',{maximumFractionDigits:2});
+ document.getElementById('v2-spent').textContent=fmt(paid);document.getElementById('v2-planned').textContent=fmt(planned);document.getElementById('v2-limit').textContent=limit>0?fmt(limit):'לא הוגדר';
+ const f=document.getElementById('v2-budget-fill');f.style.width=(limit>0?Math.min(100,paid/limit*100):0)+'%';f.classList.toggle('over',limit>0&&paid>limit);document.getElementById('v2-track').hidden=!(limit>0);
+ document.getElementById('v2-balance').textContent=limit>0?(paid>limit?'חריגה '+fmt(paid-limit):'נותר '+fmt(limit-paid))+(paid+planned>limit?' · התכנון חורג ב־'+fmt(paid+planned-limit):''):'הגדירו תקציב להשוואה';
+}
+
 function guessGeneralCategory(name) {
  const rules=[
   [/מחשב|מסך|טלויז|טלוויז|טלפון|מטען|כבל|אוזני|מיקרוגל|תנור|מקרר|מכונת כביסה|USB|HDMI|חשמל|מצלמה|סוללה/i,'חשמל ואלקטרוניקה'],
@@ -741,6 +782,7 @@ function rollCountStep() {
 }
 
 function render() {
+  renderBudget();
   const scroll = document.getElementById('items-scroll');
   const header = document.getElementById('list-panel-header');
   const wasHidden = header.hidden;
@@ -758,7 +800,7 @@ function render() {
     return;
   }
 
-  const byCat = {};
+  const byCat = Object.create(null);
   items.forEach(it => {
     const c = it.category || 'אחר';
     if (!byCat[c]) byCat[c] = [];
@@ -799,14 +841,14 @@ function render() {
             : (it.qty
                 ? `<span class="item-qty">${esc(it.qty)}</span>`
                 : `<button class="qty-add" onclick="changeQty('${it.id}',1)" title="הוסף כמות">+</button>`);
-          return `<div class="item${it.missing?' missing':''}" data-id="${esc(it.id)}" data-view="${encodeURIComponent(JSON.stringify([it.name,it.note,it.qty,it.health,it.budget]))}">
+          return `<div class="item${it.missing?' missing':''}" data-id="${esc(it.id)}" data-view="${encodeURIComponent(JSON.stringify([it.name,it.note,it.qty,it.health,it.budget,it.price]))}">
             <button class="swipe-action swipe-delete" onclick="delItem('${it.id}')" aria-label="הסר מוצר">×</button>
             <button class="swipe-action swipe-done" onclick="toggle('${it.id}')" aria-label="סמן או בטל נקנה">✓</button>
             <div class="item-content"><div class="chk ${it.done?'done':''}${it.missing&&!it.done?' miss':''}" onclick="toggle('${it.id}')"></div>
             ${it.health ? `<span class="health-dot h${it.health}"></span>` : ''}
             <div class="item-name-wrap">
               <button class="item-name ${it.done?'done':''}" onclick="editItemName('${it.id}')">${esc(it.name)}</button>
-              ${Number.isFinite(it.budget)?`<span style="color:var(--accent);font-size:12px">תקציב: ₪${it.budget.toLocaleString("he-IL")}</span>`:""}
+              ${Number.isFinite(it.budget)?`<span style="color:var(--accent);font-size:12px">תקציב: ₪${it.budget.toLocaleString("he-IL")}</span>`:""}${Number.isFinite(it.price)?`<span style="color:var(--muted);font-size:12px">מחיר: ₪${it.price.toLocaleString("he-IL")}</span>`:""}
                <span class="item-note" contenteditable="true" data-id="${it.id}" onblur="saveNote('${it.id}',this)" onkeydown="noteKey(event,this)">${esc(it.note||'')}</span>
             </div>
             <button class="cat-chip" onclick="openCatPicker('${it.id}',this,event)" title="שנה קטגוריה"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--border2)"><polyline points="6 9 12 15 18 9"/></svg></button>
@@ -1286,6 +1328,7 @@ async function finishShoppingList() {
         })));
       if (missing.length) await shoppingPause(290);
     }
+    archiveExpenses(purchased);
     // No item is re-created: existing notes, quantities and category are retained.
     items = items.filter(it => !it.done)
       .map(it => ({...it,done:false,missing:false}));
@@ -1697,7 +1740,7 @@ async function resolveCartyItems(cmd,origin){
   let category=fc&&list==='food'?fc:it.category;
   if(!fc){const general=await CartyBrain.classify(name,guessGeneralCategory(name));if(general&&general!=='אחר'&&general!=='חשמל ואלקטרוניקה'){list='general';category=general;}}
   if(list==='food'&&!FOOD_CATS.includes(category))category='אחר';
-  if(list==='general'&&!GENERAL_CATS.includes(category))category=await CartyBrain.classify(name,guessGeneralCategory(name));
+  if(list==='general'&&![...GENERAL_CATS,...personalCats].includes(category))category=await CartyBrain.classify(name,guessGeneralCategory(name));
   out.push({...it,name,category,list});
  }
  return {...cmd,items:out};
@@ -1727,7 +1770,7 @@ async function processShoppingCommand(userMsg) {
    const edit=msg.match(/^(?:עדכן|תעדכן|שנה|תשנה|תעלה|תוריד)\s+(?:את\s+)?(?:התקציב של\s+)?(.+?)\s+(?:ל[־-]?|עד\s+)(\d+(?:\.\d+)?)\s*(?:שקל(?:ים)?|₪|ש[״"']?ח)?$/);
    if(edit){const q=edit[1].replace(/^ה/,'');const matches=items.filter(i=>i.name.includes(q));if(matches.length===1)return {action:'update',target:matches[0].name,budget:Number(edit[2]),reply:'עדכנתי את התקציב ל־₪'+Number(edit[2])};return {action:'chat',reply:'לא מצאתי מוצר יחיד שמתאים. כתוב את שם המוצר המדויק.'}}
    if(amount&&/^(?:תעלה|תוריד|תעדכן|עדכן|שנה|תשנה|מחק|קניתי|מה|כמה|איך|האם)/.test(msg))return {action:'chat',reply:'לא הצלחתי להבין את הפעולה.'};
-   if(amount&&/(?:לכל הקניות|לכל הרשימה|תקציב כולל)/.test(msg))return {action:'chat',reply:'תקציב כולל עדיין אינו נתמך בניסוי הזה.'};
+   if(amount&&/(?:לכל הקניות|לכל הרשימה|תקציב כולל)/.test(msg)){if(amount.value>0){localStorage.setItem(LIMIT_KEY,String(amount.value));render();return {action:'chat',reply:'התקציב הכולל עודכן ל־₪'+amount.value}}}
    if(amount&&/(?:\sוגם\s|;|\n)/.test(msg))return {action:'chat',reply:'הכנס כרגע כל מוצר בנפרד כדי למנוע שיוך תקציב שגוי.'};
    if(amount){const name=amount.name.replace(/^(?:אני (?:רוצה|מחפש|צריך)|תוסיף לי|תוסיף|להוסיף|לקנות)\s+/,'').trim();if(name&&name.length<=100)return {action:'add',items:[{name,qty:null,note:null,budget:amount.value,category:await CartyBrain.classify(name,guessGeneralCategory(name))}]};}
   }
@@ -1807,6 +1850,7 @@ function applyCmd(cmd) {
   } else if (a === 'finish_shopping') {
     result._finish = true;
   } else if (a === 'clear_done') {
+    archiveExpenses(items.filter(i=>i.done));
     items = items.filter(i=>!i.done);
     persistItems(); render();
   } else if (a === 'clear_all') {
@@ -2063,6 +2107,9 @@ function editItemName(id) {
   renameRequest++;
   const input = document.getElementById('rename-input');
   input.value = item.name;
+  document.getElementById('v2-price-fields').hidden=activeList!=='general';
+  document.getElementById('v2-item-budget').value=Number.isFinite(item.budget)?item.budget:'';
+  document.getElementById('v2-item-price').value=Number.isFinite(item.price)?item.price:'';
   document.getElementById('rename-error').textContent = '';
   document.getElementById('rename-save').disabled = false;
   document.getElementById('rename-save').textContent = 'שמור';
@@ -2078,6 +2125,7 @@ document.getElementById('rename-form').addEventListener('submit', async e => {
   const name=document.getElementById('rename-input').value.trim();
   const item=items.find(it=>it.id===renameId);
   if(!item||!name) return;
+  if(activeList==='general'){for(const [id,key] of [['v2-item-budget','budget'],['v2-item-price','price']]){const x=document.getElementById(id).value;item[key]=x===''?null:Number(x);}}
   learnSpelling(item.name,name);
   item.name=name;
   const fc=foodCategory(name);if(activeList==='food'&&fc)item.category=fc;
