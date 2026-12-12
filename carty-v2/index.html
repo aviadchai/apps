@@ -539,7 +539,7 @@ async function loadSemantic(){
 }
 async function classify(name,fallback){const g=model.classify(name);if(g.similarity===1||(!g.needsReview&&g.similarity>=.4))return g.category;if(semantic){try{const c=await semantic(name);if(c)return c}catch{}}return g.needsReview?fallback:g.category}
 function amount(s){let m=s.match(/(?:עד|מקסימום|לא יותר מ|בסביבות|בערך|באזור|תקציב(?: של)?|במחיר של)\s*[ה־-]*\s*(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(?:ש[״"׳']?ח|שקל(?:ים)?|₪)?(?=\s|$|[.!?])/);if(!m)m=s.match(/(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(?:ש[״"׳']?ח|שקל(?:ים)?|₪)/);return m?{value:Number(m[1].replace(/,/g,'')),name:s.replace(m[0],'').trim()}:null}
-return {categories:Object.keys(DATA),learn,classify,amount,loadSemantic};
+return {categories:Object.keys(DATA),examples:Object.values(DATA).flat(),learn,classify,amount,loadSemantic};
 })();
 let db = null, unsubscribe = null, activeDoc = null, loadGeneration = 0, listReady = false;
 const listDocs = {food:'main', general:'general'}; // Preserve existing groceries at lists/main.
@@ -1477,9 +1477,7 @@ function typoOne(a,b){
 function splitKnownProducts(fragment) {
   const words=String(fragment).trim().split(/\s+/).filter(Boolean);
   if(words.length<2)return words;
-  const entries=activeList==='general'
-    ? [...KNOWN_GENERAL_ITEMS,...KNOWN_GENERAL_PHRASES]
-    : [...KNOWN_FOOD_ITEMS,...KNOWN_FOOD_PHRASES];
+  const entries=[...KNOWN_GENERAL_ITEMS,...KNOWN_GENERAL_PHRASES,...KNOWN_FOOD_ITEMS,...KNOWN_FOOD_PHRASES,...CartyBrain.examples,'אותיות עם מגנט לילדים','אותיות מגנט לילדים'];
   const products=new Set(entries.map(productNorm));
   const brands=new Set(CATALOG_BRANDS.map(productNorm));
   const oneWord=[...products].filter(x=>!x.includes(' '));
@@ -1604,7 +1602,7 @@ function localShoppingCommand(input) {
     ['ממתקים וחטיפים',/שוקולד|ביסלי|במבה|חטיף|סוכריות|קרקר|עוגיות/],
     ['שימורים ויבשים',/אורז|פסטה|קמח|סוכר|מלח|שמן|קוסקוס|שימור|טחינה|חומוס|קטשופ|דגני בוקר/]
   ];
-  const raw=payload.replace(/\s+וגם\s+/g,',').replace(/\s+ו(?=[א-ת])/g,',').split(/[,;]+/).map(s=>s.trim()).filter(Boolean);
+  const raw=payload.replace(/\s+וגם\s+/g,',').replace(/\s+ו([א-ת]+)(?=\s|[,;]|$)/g,(all,w)=>{const catalog=[...KNOWN_FOOD_ITEMS,...KNOWN_GENERAL_ITEMS].map(productNorm);return !catalog.includes(productNorm('ו'+w))&&catalog.includes(productNorm(w))?', '+w:all;}).split(/[,;]+/).map(s=>s.trim()).filter(Boolean);
   if(!raw.length||raw.length>100) return null;
   const parts=[];
   for(const part of raw){
@@ -1641,6 +1639,84 @@ function localShoppingCommand(input) {
     return {name,qty,category,note:null};
   }).filter(it=>it.name&&it.name.length<=100);
   return parsed.length?{action:'add',items:parsed}:null;
+}
+
+
+const EXTRA_FOOD={
+'ירקות ופירות':'אפרסמון|מנגו|קיווי|נקטרינה|קלמנטינה|שזיף|שזיפים|רימון|רימונים|אוכמניות|פטל|אננס|חצילים|כרוב|כרובית|מלון|אבטיח|אגס|אגסים|אפרסק|אפרסקים|תמרים|תפוחי אדמה|שום|סלרי|קולורבי|צנון|צנונית|סלק|דלעת|דלורית|שמיר|פטרוזיליה|כוסברה|נענע|בצל ירוק|עגבניות שרי|זיתים',
+'חלב וביצים':'גבינה|גבינות|גבינה צהובה|גבינה לבנה|קוטג|קוטג׳|ביצה|ביצים|יוגורט|יוגורטים|ריקוטה|מוצרלה|חלב סויה|חלב שקדים|חלב שיבולת שועל',
+'מאפייה':'פיתה|פיתות|לחמנייה|לחמניות|לחמניה|בייגל|בייגלה|טורטיה|טורטיות|חלה|חלות',
+'קפואים':'צ׳יפס|ציפס|פיצה קפואה|בורקס קפוא|אפונה קפואה|תירס קפוא|גלידה|קרח',
+'שימורים ויבשים':'עדשים|קינואה|בורגול|פתיתים|קוסקוס|שיבולת שועל|קורנפלקס|גרנולה|דבש|סילאן|חומוס|טחינה|שימורי טונה|רסק עגבניות|מלפפונים חמוצים|שמן זית|שמן קנולה|תבלינים|פפריקה|כמון|קינמון|שקדים|אגוזים|בוטנים',
+'בשר ודגים':'עוף|בשר|דגים|דג|סלמון|אמנון|טונה|שניצל|נקניק|נקניקיות|חזה עוף|בשר טחון|פרגית',
+'משקאות':'מים|סודה|קולה|קפה|תה|שוקו|מיץ|יין|בירה',
+'מוצרי ניקיון':'נייר טואלט|נייר סופג|סבון כלים|אקונומיקה|מרכך כביסה|אבקת כביסה|מגבונים|שקיות אשפה',
+'ממתקים וחטיפים':'במבה|ביסלי|שוקולד|סוכריות|ופלים|עוגיות|פופקורן|קרקרים|חטיף אנרגיה'
+};
+function foodCategory(name){
+ const n=productNorm(name);
+ const special=[['קפואים',/קפוא|גליד|^ציפס$/],['שימורים ויבשים',/^(רסק עגבניות|שימורי |מלפפון חמוץ|מלפפונים חמוצים|שמן |רוטב )/],['ממתקים וחטיפים',/^שוקולד/],['ירקות ופירות',/^(עגבני[הת]|עגבניות|מלפפון|מלפפונים|בננה|בננות|תפוח|תפוחים|אבוקדו|גזר|גזרים|בצל|בצלים|ענב|ענבים|תות|תותים)(?: |$)/]];
+ for(const [c,re] of special)if(re.test(n))return c;
+ for(const [c,v] of Object.entries(EXTRA_FOOD))if(v.split('|').some(p=>n===productNorm(p)))return c;
+ const entries=[...KNOWN_FOOD_ITEMS,...KNOWN_FOOD_PHRASES];
+ const exact=entries.some(p=>productNorm(p)===n);
+ const head=entries.filter(p=>!p.includes(' ')).some(p=>n.startsWith(productNorm(p)+' '));
+ if(!exact&&!head)return null;
+ const rules=[['ירקות ופירות',/עגבנ|מלפפ|בננ|תפוח|אבוקד|גזר|גמבה|בצל|חס[הא]|לימון|תפוז|פלפל|ענב|תות|קישוא|פטריות|בטטה|ברוקולי|חציל|כרוב|תמר|פירות/],['חלב וביצים',/חלב|גבינ|קוטג|יוגורט|ביצים|חמאה|שמנת|מעדן/],['מאפייה',/לחם|פית|בגט|חלה|לחמני|טורטיי|קרואסון/],['בשר ודגים',/עוף|בשר|טונה|דג|סלמון|שניצל|נקניק/],['מוצרי ניקיון',/סבון|שמפו|אבקת כביסה|מרכך|אקונומיק|נייר טואלט|נייר סופג|מגבונים|משחת שיניים/],['משקאות',/מים|קולה|מיץ|שתייה|סודה|קפה|^תה$|שוקו(?!לד)/],['קפואים',/קפוא|גליד|ציפס/],['ממתקים וחטיפים',/שוקולד|ביסלי|במבה|חטיף|סוכריות|קרקר|עוגיות|פופקורן/],['שימורים ויבשים',/אורז|פסטה|קמח|סוכר|מלח|שמן|קוסקוס|שימור|טחינה|חומוס|קטשופ|דגני בוקר/]];
+ return rules.find(([c,re])=>re.test(n))?.[0]||'שימורים ויבשים';
+}
+const SPELL_KEY='carty-v2:spelling';
+let spelling={};try{spelling=JSON.parse(localStorage.getItem(SPELL_KEY)||'{}')||{}}catch{}
+function learnSpelling(from,to){const key=productNorm(from);if(!key)return;spelling[key]=to;try{localStorage.setItem(SPELL_KEY,JSON.stringify(spelling))}catch{}}
+function editDistance(a,b){const d=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));for(let i=0;i<=a.length;i++)d[i][0]=i;for(let j=0;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[a.length][b.length]}
+function spellingSuggestion(name){
+ const n=productNorm(name);
+ if(Object.hasOwn(spelling,n))return {name:spelling[n],known:true};
+ const catalog=[...new Set([...KNOWN_FOOD_ITEMS,...KNOWN_FOOD_PHRASES,...Object.values(EXTRA_FOOD).flatMap(v=>v.split('|')),...KNOWN_GENERAL_ITEMS,...KNOWN_GENERAL_PHRASES,...CartyBrain.examples,'אותיות עם מגנט לילדים','אותיות מגנט לילדים'])];
+ if(n==='ציפס')return {name:'צ׳יפס',known:true};
+ if(catalog.some(p=>productNorm(p)===n)||foodCategory(name))return {name,known:true};
+ if(n==='ציפר'||n==='ציפש')return {name:'צ׳יפס',suggest:true};
+ if(n.length>=4&&n.length<=70){
+ const rank=catalog.map(p=>[p,editDistance(n,productNorm(p))]).sort((a,b)=>a[1]-b[1]);
+ const best=rank[0];if(best&&best[1]<= (n.length>=7?2:1))return {name:best[0],suggest:true};
+ }
+ return {name,known:false};
+}
+async function resolveCartyItems(cmd,origin){
+ if(cmd?.action!=='add')return cmd;
+ const out=[];
+ for(const it of cmd.items){
+  const original=it.name;const guess=spellingSuggestion(original);
+  let name=guess.name;
+  if(guess.suggest){const answer=window.prompt('האם התכוונת ל־'+guess.name+'? אפשר לתקן או להשאיר את השם המקורי.',guess.name);if(answer===null)continue;name=answer.trim();if(!name)continue;learnSpelling(original,name);}
+  else if(!guess.known&&it.category==='אחר'&&!/^(?:שואב|אותיות|מגנטים|מכונת|מכשיר|נעלי|מטען|כבל|מחשב|משחק|כיסא|מיטת|ארון)\s/.test(name)){
+    const answer=window.prompt('לא זיהיתי את המוצר. איך לשמור אותו?',name);if(answer===null)continue;name=answer.trim();if(!name)continue;learnSpelling(original,name);
+  }
+  const fc=foodCategory(name);
+  let list=fc&&!Number.isFinite(it.budget)?'food':origin;
+  let category=fc&&list==='food'?fc:it.category;
+  if(!fc){const general=await CartyBrain.classify(name,guessGeneralCategory(name));if(general&&general!=='אחר'&&general!=='חשמל ואלקטרוניקה'){list='general';category=general;}}
+  if(list==='food'&&!FOOD_CATS.includes(category))category='אחר';
+  if(list==='general'&&!GENERAL_CATS.includes(category))category=await CartyBrain.classify(name,guessGeneralCategory(name));
+  out.push({...it,name,category,list});
+ }
+ return {...cmd,items:out};
+}
+async function addRoutedItems(entries,origin,onProgress){
+ const here=entries.filter(it=>it.list===origin),other=entries.filter(it=>it.list!==origin);
+ const result=await addItemsSeq(here,onProgress);
+ if(activeList!==origin)return result;
+ if(other.length){
+  const target=origin==='food'?'general':'food';
+  const key='carty-local-v2:list:'+target;
+  let stored=JSON.parse(localStorage.getItem(key)||'[]');
+  if(!Array.isArray(stored))throw Error('לא ניתן לקרוא את הרשימה השנייה');
+  for(const it of other){const ex=stored.find(i=>productNorm(i.name)===productNorm(it.name));if(ex){ex.done=false;ex.missing=false;ex.category=it.category;if(it.qty)ex.qty=it.qty;if(Number.isFinite(it.budget))ex.budget=it.budget;}else stored.push({id:crypto.randomUUID(),name:it.name,qty:it.qty||null,category:it.category,note:it.note||null,budget:Number.isFinite(it.budget)?it.budget:null,done:false});}
+  localStorage.setItem(key,JSON.stringify(stored));listsByType[target]=stored;
+  result.routed=other.map(it=>it.name);
+  if(!here.length){switchList(target);return {...result,switched:true};}
+ }
+ return result;
 }
 
 // All grocery and general-list commands run locally. No paid AI API calls.
@@ -1789,17 +1865,17 @@ async function sendMsg() {
   typing.classList.add('show');
   try {
     const sendingList=activeList;
-    const cmd = await processShoppingCommand(text);
+    const cmd = await resolveCartyItems(await processShoppingCommand(text),sendingList);
     if(sendingList!==activeList) return; // Never apply a late AI response to another list.
     let skipped = [];
     let addedNames = [];
 
     if (cmd.action === 'add' && cmd.items?.length) {
-      const res = await addItemsSeq(cmd.items, (done, tot) => {
+      const res = await addRoutedItems(cmd.items,sendingList, (done, tot) => {
         if (isMobile && tot > 4) _setToast(`מוסיף ${done} מתוך ${tot}…`);
       });
       skipped = res.skipped;
-      addedNames = res.newIds.map(id => items.find(it => it.id === id)?.name).filter(Boolean);
+      addedNames = [...res.newIds.map(id => items.find(it => it.id === id)?.name).filter(Boolean),...(res.routed||[])];
       closeToast();
       if (addedNames.length) showAddedFeedback(addedNames);
       enrichNewItems(res.newIds); // ברקע — לא מחכים
@@ -2002,7 +2078,9 @@ document.getElementById('rename-form').addEventListener('submit', async e => {
   const name=document.getElementById('rename-input').value.trim();
   const item=items.find(it=>it.id===renameId);
   if(!item||!name) return;
+  learnSpelling(item.name,name);
   item.name=name;
+  const fc=foodCategory(name);if(activeList==='food'&&fc)item.category=fc;
   render();
   await persistItems();
   document.getElementById('rename-dialog').close();
