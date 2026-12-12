@@ -1822,6 +1822,10 @@ function parseLocalPriceEdit(msg, rows){
    const row=rows.find(i=>i.id===old.id&&i.name===old.name);
    return row?update(row,answerField||old.field,old.value):{action:'chat',reply:'הפריט השתנה מאז. לא עדכנתי את הסכום.'};
  }
+ if(answerField||answer==='כן'||answer==='לא'){
+   if(old&&answer==='כן'){pendingPriceEdit=old;return {action:'chat',reply:'כתוב ״תקציב״ או ״מחיר בפועל״.'};}
+   return {action:'chat',reply:old?'לא שיניתי את הסכום.':'אין עדכון סכום שממתין לאישור.'};
+ }
  if(/^(?:תוסיף|תוסיפי|הוסף|הוסיפי|תכניס|להוסיף|לקנות|אני (?:רוצה|מחפש|מחפשת|צריך|צריכה))\s/.test(msg))return null;
  const amount=msg.match(/(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?\s*(?:₪|שקל(?:ים)?|ש[״"'׳]?ח)?[.!]?\s*$/);
  if(!amount)return null;
@@ -1847,7 +1851,11 @@ function parseLocalPriceEdit(msg, rows){
  const norm=words(name);
  const scores=rows.flatMap(row=>{
    const target=words(row.name);
-   if(target.length!==norm.length)return [];
+   if(target.length!==norm.length){
+     const same=(a,b)=>a===b||a==='ה'+b||b==='ה'+a;
+     if(norm.every(w=>w.length>=3)&&norm.length<target.length&&target.some((_,i)=>norm.every((w,j)=>same(w,target[i+j]))))return [{row,score:2}];
+     return [];
+   }
    const score=norm.reduce((total,w,i)=>{
      const t=target[i];
      if(w===t||w==='ה'+t||t==='ה'+w)return total;
