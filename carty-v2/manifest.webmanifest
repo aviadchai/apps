@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "Carty V2",
+  "short_name": "Carty V2",
+  "description": "Carty V2 — רשימת קניות מקומית",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a0a0b",
+  "theme_color": "#0a0a0b",
+  "lang": "he",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "../icon-shopping-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "../icon-shopping.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
