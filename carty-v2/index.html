@@ -137,6 +137,7 @@ header{display:flex;align-items:center;gap:10px;padding:12px 16px;padding-top:ca
 #txt::placeholder{color:var(--muted);}
 .btn-circle{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--border2);background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--muted);font-size:18px;transition:all 0.2s;}
 .btn-circle:hover{background:var(--surface2);}
+#mic-status:not(:empty){padding:4px 12px;color:var(--text);font-size:12px;text-align:start;}
 #mic-btn.rec{background:rgba(255,69,58,0.15);border-color:var(--danger);color:var(--danger);animation:pulse 1s infinite;}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 @keyframes blueGlow{
@@ -477,13 +478,14 @@ html,body{
           <button class="hint" onclick="fillHint('נקה מה שקניתי')">נקה סומן</button>
         </div>
         <div id="input-row">
-          <button class="btn-circle" id="mic-btn" onclick="toggleMic()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button>
+          <button class="btn-circle" id="mic-btn" aria-label="התחלת הכתבה" aria-pressed="false" aria-describedby="mic-status" onclick="toggleMic()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button>
           <div id="input-wrap">
             <textarea id="txt" rows="1" placeholder="תגיד מה לקנות..."
               onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
           </div>
           <button id="send-btn" onclick="sendMsg()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2" fill="currentColor" stroke="none"/></svg></button>
         </div>
+        <div id="mic-status" role="status" aria-live="polite"></div>
       </div>
 
       <!-- List -->
@@ -632,7 +634,7 @@ function markItemAnimation(id, type) {
   setTimeout(() => row.classList.remove(cls), 520);
 }
 let chatHistory = [];
-let recog = null, isRec = false;
+let micSession=null;
 let collapsedCats = new Set(JSON.parse(localStorage.getItem(activeList==='food'?'carty-v2:collapsed_cats':'carty-v2:collapsed_cats_general') || '[]'));
 const categoryFolds = new Map(); // running delayed/category closing/opening animations
 let _suppressListFLIP = false;
@@ -667,6 +669,7 @@ function updateListUI(){
  closePopup();
 }
 function switchList(next,navigate=true){
+ if(next!==activeList)cancelMic();
  if(typeof pendingPriceEdit!=='undefined')pendingPriceEdit=null;
  if(!(next in listDocs)||next===activeList)return;
  if(_finishingShopping){showToast('יש להמתין לסיום הקנייה');return;}
@@ -1875,6 +1878,10 @@ function parseLocalPriceEdit(msg, rows){
 
 // All grocery and general-list commands run locally. No paid AI API calls.
 async function processShoppingCommand(userMsg) {
+  const commandAdd=/^(?:תוסיף|תוסיפי|הוסף|הוסיפי|תכניס|תכניסי)\s/;
+  const commandUpdate=/^(?:עדכן|תעדכן|תעדכני|שנה|תשנה|תשני)\s/;
+  const parts=userMsg.trim().split(/(?:[,;]\s*|\s+)(?:ו\s*)?(?=(?:תוסיף|תוסיפי|הוסף|הוסיפי|תכניס|תכניסי|עדכן|תעדכן|תעדכני|שנה|תשנה|תשני)\s)/);
+  if(parts.some(x=>commandAdd.test(x))&&parts.some(x=>commandUpdate.test(x)))return {action:'chat',reply:'שלח את הוספת המוצרים ואת עדכון המחיר בשתי הודעות נפרדות. הרשימה לא השתנתה.'};
   if(activeList==='general'){
    const msg=userMsg.trim(), amount=CartyBrain.amount(msg);
    if(/^(?:כמה|מה)\s.*תקציב/.test(msg)){const sum=items.filter(i=>!i.done&&Number.isFinite(i.budget)).reduce((n,i)=>n+i.budget,0);return {action:'chat',reply:'סך התקציבים שהוגדרו לפריטים שנותרו: ₪'+sum.toLocaleString('he-IL')};}
@@ -2000,6 +2007,7 @@ function addUser(text) {
 }
 
 async function sendMsg() {
+  if(micSession){if(micSession.rec&&!micSession.stopping)stopMic();return;}
   const inp = document.getElementById('txt');
   const text = inp.value.trim();
   if (!text || !listReady) return;
@@ -2267,7 +2275,92 @@ function toggleTheme() {
 })();
 
 // ── Voice ─────────────────────────────────────────────────
-async function toggleMic(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR||typeof SR.available!=='function'||!('processLocally' in SR.prototype)){showToast('הכתבה מקומית אינה זמינה. אין שימוש בענן.');return}try{if(await SR.available({langs:['he-IL'],processLocally:true})!=='available'){showToast('חבילת עברית מקומית אינה זמינה');return}const rec=new SR();rec.lang='he-IL';rec.processLocally=true;rec.onresult=e=>{const input=document.getElementById('txt');input.value=Array.from(e.results,x=>x[0].transcript).join(' ');autoResize(input)};rec.onerror=()=>showToast('התמלול המקומי נכשל');rec.start()}catch{showToast('לא ניתן להפעיל תמלול מקומי')}}
+function micStatus(text='',active=false,stopping=false){
+ const btn=document.getElementById('mic-btn');
+ btn.classList.toggle('rec',active&&!stopping);
+ btn.setAttribute('aria-pressed',String(active&&!stopping));
+ btn.setAttribute('aria-label',active?'סיום הכתבה':'התחלת הכתבה');
+ document.getElementById('mic-status').textContent=text;
+}
+function keyboardDictation(focus=false){
+ micStatus('הכתבה מהאפליקציה אינה זמינה כאן. בשדה ההודעה, עבור למקלדת עברית והקש על המיקרופון של המקלדת.');
+ if(focus)document.getElementById('txt').focus({preventScroll:true});
+}
+function finishMic(session,commit=false,message=''){
+ if(micSession!==session)return;
+ clearTimeout(session.timer);
+ micSession=null;
+ if(commit&&session.transcript){
+   const input=document.getElementById('txt');
+   const separator=input.value&&!/\s$/.test(input.value)?' ':'';
+   input.value+=separator+session.transcript;
+   autoResize(input);
+   message='התמלול נוסף לטיוטה. אפשר לערוך אותו לפני שליחה.';
+ }
+ micStatus(message);
+}
+function cancelMic(){
+ const session=micSession;
+ if(!session){micStatus();return;}
+ finishMic(session);
+ try{session.rec?.abort();}catch{}
+}
+function stopMic(){
+ const session=micSession;
+ if(!session||session.stopping)return;
+ if(!session.rec){finishMic(session,false,'ההכתבה בוטלה.');return;}
+ session.stopping=true;
+ clearTimeout(session.timer);
+ micStatus('מסיים תמלול…',true,true);
+ session.timer=setTimeout(()=>{
+   finishMic(session,true,'לא התקבל תמלול. אפשר לנסות שוב או להשתמש במיקרופון של המקלדת.');
+   try{session.rec.abort();}catch{}
+ },3500);
+ try{session.rec.stop();}catch{finishMic(session,true,'לא התקבל תמלול. אפשר לנסות שוב.');try{session.rec.abort();}catch{}}
+}
+async function toggleMic(){
+ if(micSession){stopMic();return;}
+ const SR=[window.SpeechRecognition,window.webkitSpeechRecognition].find(api=>api&&typeof api.available==='function'&&'processLocally' in api.prototype);
+ if(!SR){keyboardDictation(true);return;}
+ const session={rec:null,transcript:'',stopping:false,timer:null};
+ micSession=session;
+ micStatus('בודק אם הכתבה מקומית בעברית זמינה…',true);
+ session.timer=setTimeout(()=>{if(micSession===session){finishMic(session);keyboardDictation();}},5000);
+ try{
+   const available=await SR.available({langs:['he-IL'],processLocally:true});
+   if(micSession!==session)return;
+   if(available!=='available'){finishMic(session);keyboardDictation();return;}
+   clearTimeout(session.timer);
+   const rec=session.rec=new SR();
+   rec.lang='he-IL';
+   rec.processLocally=true;
+   rec.continuous=false;
+   rec.interimResults=false;
+   rec.onstart=()=>{
+     if(micSession!==session||session.stopping)return;
+     clearTimeout(session.timer);
+     micStatus('מקשיב… לחץ שוב לסיום.',true);
+   };
+   rec.onresult=e=>{
+     if(micSession!==session)return;
+     session.transcript=Array.from(e.results).filter(result=>result.isFinal).map(result=>result[0]?.transcript?.trim()).filter(Boolean).join(' ');
+   };
+   rec.onend=()=>finishMic(session,true,'לא התקבל תמלול. אפשר לנסות שוב או להשתמש במיקרופון של המקלדת.');
+   rec.onerror=e=>finishMic(session,false,/not-allowed|service-not-allowed/.test(e.error)?'אין הרשאה למיקרופון. אפשר להשתמש במיקרופון של המקלדת.':'התמלול לא הושלם. אפשר לנסות שוב או להשתמש במיקרופון של המקלדת.');
+   session.timer=setTimeout(()=>{
+     if(micSession!==session)return;
+     finishMic(session);
+     try{rec.abort();}catch{}
+     keyboardDictation();
+   },12000);
+   rec.start();
+ }catch{
+   if(micSession!==session)return;
+   finishMic(session);
+   keyboardDictation();
+ }
+}
+window.addEventListener('pagehide',cancelMic);
 </script>
 <script>
 if ('serviceWorker' in navigator) {
