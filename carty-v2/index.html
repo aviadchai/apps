@@ -2705,7 +2705,7 @@ function undoSwipeDelete(){
  }
  scroll.addEventListener('pointerup',finish);
  scroll.addEventListener('pointercancel',finish);
- scroll.addEventListener('lostpointercapture',finish);
+ scroll.addEventListener('lostpointercapture',e=>{if(e.target===gesture?.row)finish(e);});
  scroll.addEventListener('click',e=>{
    if(Date.now()<suppressClickUntil){e.preventDefault();e.stopImmediatePropagation();}
  },true);
