@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Carty V2">
 <script>
 (function(){
-  const t = localStorage.getItem('carty-v2:theme');
+  let t;try{t=localStorage.getItem('carty-v2:theme')}catch{}
   const pl = window.matchMedia('(prefers-color-scheme: light)').matches;
   if(t==='light'||(t!=='dark'&&pl)) document.documentElement.setAttribute('data-theme','light');
 })();
@@ -452,9 +452,41 @@ html,body{
     <span id="sync-status">ניסוי מקומי</span><button type="button" style="font-size:11px" onclick="CartyBrain.loadSemantic().then(()=>showToast('מודל סמנטי מקומי פעיל')).catch(()=>showToast('קובצי המודל המקומיים עדיין לא הותקנו'))">מודל סמנטי</button>
     <button id="theme-btn" onclick="toggleTheme()" title="מצב תצוגה"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg></button>
   </header>
-  <button id="mic-help" type="button" style="flex:none;align-self:center;padding:6px 14px;background:transparent;color:var(--accent);font:inherit;font-size:13px;border:0;cursor:pointer">אבחון מיקרופון · 2.2.0</button>
+  <div style="display:flex;justify-content:center;flex:none;align-items:center">  <button id="teach-open" type="button" style="font:inherit;font-size:13px;padding:6px;color:var(--accent);background:none;border:0;cursor:pointer">ללמד את Carty</button>
+<dialog id="teach" dir="rtl" style="margin:auto;width:min(94vw,440px);max-height:86dvh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:18px;padding:18px">
+<style>
+#teach::backdrop{background:#0008}#teach label{display:block;margin:10px 0;font-size:14px}
+#teach :is(input,select,button){font:inherit;padding:9px;border-radius:10px;background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+#teach :is(input,select){width:100%;display:block;font-size:16px;margin-top:4px}
+#teach button{cursor:pointer;font-size:14px}#teach #teach-save{color:white;background:#2563eb}
+#teach-history button{display:block;width:100%;text-align:start;margin-block:5px;overflow-wrap:anywhere}
+</style>
+<form id="teach-form">
+<strong>ללמד את Carty</strong>
+<p style="margin:8px 0;font-size:13px">הגדירו איך להוסיף ביטוי בפעם הבאה. הלימוד נשמר במכשיר. הרשימות הקיימות לא ישתנו.</p>
+<label>מה כתבתם או הכתבתם?<input required maxlength="90" id="teach-source" placeholder="למשל שיפודים"></label>
+<label>שם המוצר לשמירה<input required maxlength="90" id="teach-name"></label>
+<label>רשימה<select id="teach-list"><option value="food">סופר</option><option value="general">קניות אחרות</option></select></label>
+<label>קטגוריה<select id="teach-cat"></select></label>
+<button id="teach-save">שמירת תיקון</button>
+<button type="button" id="teach-delete" hidden>הסרת תיקון</button>
+<button type="button" onclick="this.closest('dialog').close()">סגירה</button>
+<p role="status" id="teach-status" style="margin-block:8px"></p>
+<details id="teach-details"><summary>התיקונים שלי</summary><div id="teach-history"></div></details>
+</form></dialog><button id="mic-help" type="button" style="flex:none;align-self:center;padding:6px 14px;background:transparent;color:var(--accent);font:inherit;font-size:13px;border:0;cursor:pointer">אבחון · 2.3.0</button><button type="button" onclick="document.getElementById('backup-box').showModal()" style="background:transparent;color:var(--accent);border:0;font:inherit;font-size:13px;padding:6px 12px;cursor:pointer">גיבוי ושחזור</button>
+  </div>
+  <dialog id="backup-box" dir="rtl" style="margin:auto;width:min(92vw,420px);max-height:80vh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:18px">
+   <strong>גיבוי ושחזור</strong>
+   <p style="margin:12px 0">הנתונים נשמרים במכשיר. לשמירה גם אחרי מחיקת נתוני האתר או החלפת מכשיר, שמרו קובץ גיבוי עדכני.</p>
+   <p style="margin:12px 0">הקובץ כולל את שתי הרשימות, המחירים, התקציבים, ההוצאות, הקטגוריות והתיקונים האישיים. שחזור מוסיף נתונים חסרים ושומר על הקיים.</p>
+   <button style="padding:10px" onclick="exportCarty()">שמירת גיבוי</button>
+   <button style="padding:10px" onclick="document.getElementById('backup-file').click()">שחזור מקובץ</button>
+   <input hidden type="file" accept=".json,application/json" id="backup-file" onchange="importCarty(this)">
+   <button style="padding:10px" onclick="document.getElementById('backup-box').close()">סגירה</button>
+   <p role="status" id="backup-status"></p>
+  </dialog>
   <dialog id="mic-report" dir="rtl" style="margin:auto;width:min(92vw,440px);max-height:80vh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:16px">
-    <strong>אבחון מיקרופון · 2.2.0</strong>
+    <strong>אבחון מיקרופון · 2.3.0</strong>
     <p style="margin:12px 0">האבחון שומר בלשונית זו אירועי הפעלה ושגיאות בלבד, ללא קול או תוכן ההכתבה. אחרי ההפעלה סגרו את החלון, נסו להכתיב פעמיים ופתחו אותו שוב.</p>
     <button id="mic-mode" style="padding:9px"></button>
     <button style="padding:9px" onclick="document.getElementById('mic-report').close()">סגירה</button>
@@ -552,6 +584,197 @@ html,body{
 
 
 <script>
+// Keep the original keys so upgrades and existing installations read the same data.
+const listKey=type=>'carty-local-v2:list:'+type;
+const savedKeys=[listKey('food'),listKey('general'),'carty-v2:total-budget','carty-v2:expense-history','carty-v2:personal-categories','carty-v2:spelling','carty-local-v2-corrections','carty-v2:lessons'];
+const isRecord=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+function validRows(rows){
+ return Array.isArray(rows)&&rows.every(x=>isRecord(x)&&typeof x.name==='string'&&x.name.trim()&&
+   (typeof x.id==='string'||Number.isSafeInteger(x.id))&&/^[a-zA-Z0-9_-]+$/.test(String(x.id))&&
+   (x.health==null||Number.isFinite(x.health))&&(x.category==null||typeof x.category==='string'));
+}
+function validData(key,raw){
+ try{
+   const v=JSON.parse(raw);
+   switch(savedKeys.indexOf(key)){
+     case 0:case 1:return validRows(v);
+     case 2:return Number.isFinite(v)&&v>=0;
+     case 3:return isRecord(v)&&Object.values(v).every(x=>isRecord(x)&&Number.isFinite(x.price));
+     case 4:return Array.isArray(v)&&v.every(validPersonalCategory);
+     case 5:return isRecord(v)&&Object.values(v).every(x=>typeof x==='string');
+     case 6:return Array.isArray(v)&&v.every(x=>isRecord(x)&&typeof x.name==='string'&&typeof x.category==='string');
+     case 7:return Array.isArray(v)&&v.every(x=>isRecord(x)&&typeof x.source==='string'&&x.source.length<=90&&typeof x.name==='string'&&x.name.length<=90&&['food','general'].includes(x.list)&&(FOOD_CATS.includes(x.category)||GENERAL_CATS.includes(x.category)||validPersonalCategory(x.category)));
+     default:return true;
+   }
+ }catch{return false}
+}
+let mirrorWarning=false,recoveredData=false;
+const vault={
+ getItem(key){
+   const raw=localStorage.getItem(key);
+   if(!savedKeys.includes(key))return raw;
+   const copy=localStorage.getItem('carty-copy:'+key);
+   if(raw!==null&&validData(key,raw)){
+     if(copy!==raw)this.mirror(key,raw);
+     return raw;
+   }
+   if(copy!==null&&validData(key,copy)){
+     localStorage.setItem(key,copy);
+     recoveredData=true;
+     return copy;
+   }
+   if(raw!==null||copy!==null)throw Error('נתונים פגומים. השמירה נעצרה כדי למנוע דריסה.');
+   return null;
+ },
+ mirror(key,raw){
+   try{localStorage.setItem('carty-copy:'+key,raw)}catch{mirrorWarning=true}
+ },
+ setItem(key,raw){
+   if(!savedKeys.includes(key))return localStorage.setItem(key,raw);
+   if(!validData(key,raw))throw Error('נתונים לא תקינים');
+   localStorage.setItem(key,raw);
+   this.mirror(key,raw);
+ },
+ removeItem(key){
+   localStorage.removeItem('carty-copy:'+key);
+   localStorage.removeItem(key);
+ }
+};
+document.addEventListener('DOMContentLoaded',()=>{
+ for(const key of savedKeys){
+   try{vault.getItem(key)}catch{mirrorWarning=true}
+ }
+},{once:true});
+function readView(key,fallback){
+ try{const v=JSON.parse(localStorage.getItem(key));if(Array.isArray(v))return v}catch{}
+ return fallback;
+}
+function initialList(){
+ if(location.hash==='#general'||location.hash==='#food')return location.hash.slice(1);
+ try{if(localStorage.getItem('carty-v2:last-list')==='general')return 'general'}catch{}
+ return 'food';
+}
+let loadedSource=null;
+function readList(type){
+ const raw=vault.getItem(listKey(type));
+ return {raw,rows:raw===null?[]:JSON.parse(raw)};
+}
+function connectActiveList(){
+ try{
+   const {raw,rows}=readList(activeList);
+   loadedSource=raw;
+   items=listsByType[activeList]=rows;
+   setListReady(true);
+   render();
+   setSyncStatus('synced',recoveredData?'שוחזר מגיבוי':mirrorWarning?'ללא עותק נוסף':'נשמר מקומית');
+ }catch{
+   setListReady(false);
+   setSyncStatus('','שגיאת אחסון');
+   showToast('טעינת הרשימה נכשלה. השמירה נעצרה כדי להגן על הנתונים.',true);
+ }
+}
+function persistItems(){
+ if(!listReady)return false;
+ try{
+   const key=listKey(activeList);
+   if(localStorage.getItem(key)!==loadedSource){
+     connectActiveList();
+     showToast('הרשימה השתנתה בחלון אחר. השינוי האחרון לא נשמר. נסו שוב.',true);
+     return false;
+   }
+   const raw=JSON.stringify(items);
+   vault.setItem(key,raw);
+   loadedSource=raw;
+   listsByType[activeList]=items;
+   setSyncStatus('synced',mirrorWarning?'ללא עותק נוסף':'נשמר מקומית');
+   return true;
+ }catch{
+   items=listsByType[activeList]=JSON.parse(loadedSource||'[]');
+   setSyncStatus('','לא נשמר');
+   showToast('השינוי לא נשמר. הרשימה חזרה לגרסה האחרונה שנשמרה. בדקו מקום פנוי.',true);
+   render();
+   return false;
+ }
+}
+function refreshStoredList(){
+ try{if(listReady&&localStorage.getItem(listKey(activeList))!==loadedSource)connectActiveList()}catch{setSyncStatus('','שגיאת אחסון')}
+}
+window.addEventListener('storage',e=>{if(e.key===listKey(activeList)||e.key===null)refreshStoredList()});
+window.addEventListener('pageshow',refreshStoredList);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStoredList()});
+function exportCarty(){
+ const status=document.getElementById('backup-status');
+ try{
+   const data={};
+   for(const key of savedKeys){
+     const raw=vault.getItem(key);
+     if(raw!==null)data[key]=JSON.parse(raw);
+   }
+   const link=document.createElement('a');
+   link.href=URL.createObjectURL(new Blob([JSON.stringify({format:'carty-private-1',created:new Date().toISOString(),data})],{type:'application/json'}));
+   link.download='Carty-'+new Date().toISOString().slice(0,10)+'.json';
+   document.body.append(link);link.click();link.remove();
+   setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+   status.textContent='בחרו שמירה בקבצים ובדקו שהקובץ נשמר. הקובץ מכיל נתונים אישיים.';
+ }catch{status.textContent='לא ניתן לקרוא את כל הנתונים. לא נוצר קובץ חלקי.'}
+}
+async function importCarty(input){
+ const status=document.getElementById('backup-status'),file=input.files[0];
+ if(!file)return;
+ input.value='';
+ try{
+   if(file.size>10000000)throw Error();
+   const backup=JSON.parse(await file.text());
+   if(backup.format!=='carty-private-1'||!isRecord(backup.data))throw Error();
+   const changes=[];
+   for(const key of savedKeys){
+     if(!Object.hasOwn(backup.data,key))continue;
+     const incoming=backup.data[key];
+     if(!validData(key,JSON.stringify(incoming)))throw Error();
+     if(key===listKey('food')||key===listKey('general')||key==='carty-local-v2-corrections'){
+       for(const row of incoming){
+         if(row.category&&!FOOD_CATS.includes(row.category)&&!GENERAL_CATS.includes(row.category)&&!validPersonalCategory(row.category))throw Error();
+         for(const field of ['name','note','tip','fun_fact','health_note'])if(row[field]!=null&&typeof row[field]!=='string')throw Error();
+         for(const field of ['price','budget'])if(row[field]!=null&&!Number.isFinite(row[field]))throw Error();
+       }
+     }
+     const raw=vault.getItem(key);
+     const old=raw===null?null:JSON.parse(raw);
+     let next=old??incoming;
+     if(key===listKey('food')||key===listKey('general')){
+       const seen=new Set(),names=new Set();
+       next=[];
+       for(const row of [...(old||[]),...incoming]){
+         const name=productNorm(row.name);
+         if(next.length>=(old?.length||0)&&(seen.has(row.id)||names.has(name)))continue;
+         next.push(row);seen.add(row.id);names.add(name);
+       }
+     }else if(key===PERSONAL_KEY)next=[...new Set([...(old||[]),...incoming])];
+     else if(key===EXPENSE_KEY||key===SPELL_KEY)next={...incoming,...(old||{})};
+     else if(key===TEACH_KEY){const known=new Set((old||[]).map(x=>productNorm(x.source)));next=[...(old||[]),...incoming.filter(x=>!known.has(productNorm(x.source)))]}
+     else if(key==='carty-local-v2-corrections'){
+       const known=new Set((old||[]).map(x=>productNorm(x.name)));
+       next=[...(old||[]),...incoming.filter(x=>!known.has(productNorm(x.name)))];
+     }
+     if(JSON.stringify(next)!==raw)changes.push([key,raw,JSON.stringify(next)]);
+   }
+   if(!changes.length){status.textContent='אין נתונים חדשים להוספה.';return}
+   if(!confirm('להוסיף את הנתונים החסרים מהגיבוי? פריטים קיימים יישמרו. הדף ייטען מחדש וטיוטה שלא נשלחה תיסגר.'))return;
+   const written=[];
+   try{
+     for(const [key,raw,next] of changes){
+       if(localStorage.getItem(key)!==raw)throw Error();
+       vault.setItem(key,next);written.push([key,raw,next]);
+     }
+   }catch(e){
+     for(const [key,raw,next] of written.reverse()){
+       if(localStorage.getItem(key)===next)raw===null?vault.removeItem(key):vault.setItem(key,raw);
+     }
+     throw e;
+   }
+   location.reload();
+ }catch{status.textContent='השחזור לא הושלם. בדקו את קובץ הגיבוי ואת המקום הפנוי במכשיר.'}
+}
 // ── Config ────────────────────────────────────────────────
 const CartyBrain=(()=>{
 const DATA={"צעצועים ומשחקים":["אותיות מגנטיות","מגנטים לילדים","משחק הרכבה","בובות וצעצועים","לגו","פאזל","משחק קופסה","מכונית צעצוע","קוביות משחק","רכבת צעצוע"],"מכשירי חשמל לבית":["שואב אבק אלחוטי","שואב רובוטי","מכשיר שאיבה ושטיפה","מקרר","מכונת כביסה","מייבש כביסה","מדיח כלים","מיקרוגל","תנור אפייה","מזגן","קומקום חשמלי","מיקסר"],"מחשבים ואלקטרוניקה":["מחשב נייד","מסך מחשב","טלפון סלולרי","מטען לטלפון","אוזניות בלוטות","כבל USB","טלוויזיה","מצלמה דיגיטלית","טאבלט","מקלדת"],"בית וריהוט":["ארון בגדים","מיטת ילדים","ספה לסלון","שולחן אוכל","כיסא","מדף ספרים","שטיח","וילון","מזרן","כרית"],"ביגוד והנעלה":["נעלי ספורט","חולצה קצרה","מכנסיים","גרביים","מעיל חורף","שמלה","פיגמה","נעלי בית"],"יצירה וציוד לימודי":["צבעי גואש","עפרונות צבעוניים","טושים","מחברת","דבק יצירה","מספריים","קלמר","ילקוט"],"רכב ואביזרים":["מגבים לרכב","צמיגים","מצבר","מצלמת דרך","כיסוי מושב לרכב","שמן מנוע","מטען לרכב"],"ספורט וכושר":["משקולות","מזרן יוגה","אופני כושר","כדור כדורגל","גומיות אימון","קסדת אופניים"],"גינה ומרפסת":["עציץ","אדמת שתילה","זרעים","צינור השקיה","דשן","כיסא גינה"],"כלי מטבח":["מחבת","סיר בישול","סכו״ם","כוסות","צלחות","קרש חיתוך","סכין מטבח"],"כלי עבודה":["מברג","מקדחה","פטיש","ברגים","מסמרים","מפתח שוודי","פלייר"],"פארם וטיפוח":["שמפו","בושם","קרם פנים","סבון","משחת שיניים","מברשת שיניים","קרם הגנה"],"טיולים וקמפינג":["אוהל","שק שינה","צידנית","פנס קמפינג","תרמיל טיולים"],"בעלי חיים":["אוכל לכלב","חול לחתול","רצועה לכלב","קערת אוכל לחתול","כלוב לציפור"],"מתנות":["זר פרחים","כרטיס ברכה","שובר מתנה"],"סידורים":["לאסוף חבילה","לשלוח דואר","לקבוע תור","להביא מסמכים"]};
@@ -560,9 +783,9 @@ function features(s){const m=new Map();for(const w of normalize(s).split(" ").fi
 function createModel(data,corrections=[]){const samples=Object.entries(data).flatMap(([category,examples])=>examples.map(name=>({category,name}))).concat(corrections);const docs=samples.map(x=>({...x,f:features(x.name)}));const df=new Map();for(const d of docs)for(const k of d.f.keys())df.set(k,(df.get(k)||0)+1);function vector(f){const v=new Map();let sum=0;for(const [k,n] of f){const a=n*(1+Math.log((docs.length+1)/((df.get(k)||0)+1)));v.set(k,a);sum+=a*a}return {v,norm:Math.sqrt(sum)}}const trained=docs.map(d=>({...d,...vector(d.f)}));return {classify(name){const exact=corrections.slice().reverse().find(x=>normalize(x.name)===normalize(name));if(exact)return {category:exact.category,similarity:1,needsReview:false};const q=vector(features(name));const scores=new Map();for(const d of trained){let dot=0;for(const [k,v] of q.v)dot+=v*(d.v.get(k)||0);const score=q.norm&&d.norm?dot/(q.norm*d.norm):0;scores.set(d.category,Math.max(scores.get(d.category)||0,score))}const [best,second]=Array.from(scores).sort((a,b)=>b[1]-a[1]);const score=best?.[1]||0;const needsReview=score<0.16||score-(second?.[1]||0)<0.035;return {category:needsReview?"אחר":best[0],suggestedCategory:score>0?best[0]:null,similarity:Math.round(score*1000)/1000,needsReview}}}}
 
 const KEY='carty-local-v2-corrections';
-let learned=[];try{learned=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(learned))learned=[]}catch{}
+let learned=[];try{learned=JSON.parse(vault.getItem(KEY)||'[]');if(!Array.isArray(learned))learned=[]}catch{}
 let model=createModel(DATA,learned), semantic=null;
-function learn(name,category){learned=learned.filter(x=>normalize(x.name)!==normalize(name));learned.push({name,category});model=createModel(DATA,learned);localStorage.setItem(KEY,JSON.stringify(learned));}
+function learn(name,category){learned=learned.filter(x=>normalize(x.name)!==normalize(name));learned.push({name,category});model=createModel(DATA,learned);vault.setItem(KEY,JSON.stringify(learned));}
 async function loadSemantic(){
  if(semantic)return;
  const {pipeline,env}=await import('./carty-local-assets/transformers.min.js');
@@ -576,29 +799,29 @@ async function loadSemantic(){
 }
 async function classify(name,fallback){const g=model.classify(name);if(g.similarity===1||(!g.needsReview&&g.similarity>=.4))return g.category;if(semantic){try{const c=await semantic(name);if(c)return c}catch{}}return g.needsReview?fallback:g.category}
 function amount(s){let m=s.match(/(?:עד|מקסימום|לא יותר מ|בסביבות|בערך|באזור|תקציב(?: של)?|במחיר של)\s*[ה־-]*\s*(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(?:ש[״"׳']?ח|שקל(?:ים)?|₪)?(?=\s|$|[.!?])/);if(!m)m=s.match(/(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(?:ש[״"׳']?ח|שקל(?:ים)?|₪)/);return m?{value:Number(m[1].replace(/,/g,'')),name:s.replace(m[0],'').trim()}:null}
-return {categories:Object.keys(DATA),examples:Object.values(DATA).flat(),learn,classify,amount,loadSemantic};
+return {createModel,categories:Object.keys(DATA),examples:Object.values(DATA).flat(),learn,classify,amount,loadSemantic};
 })();
 let db = null, unsubscribe = null, activeDoc = null, loadGeneration = 0, listReady = false;
 const listDocs = {food:'main', general:'general'}; // Preserve existing groceries at lists/main.
 const GENERAL_CATS = [...new Set([...CartyBrain.categories,'חשמל ואלקטרוניקה','אחר'])];
 const FOOD_CATS = ['ירקות ופירות','מאפייה','חלב וביצים','בשר ודגים','מוצרי ניקיון','שימורים ויבשים','משקאות','קפואים','ממתקים וחטיפים','אחר'];
 const listsByType = {food:[], general:[]};
-let activeList = window.location.hash === '#general' ? 'general' : 'food';
+let activeList=initialList();
 let items = listsByType[activeList];
 
 const PERSONAL_KEY='carty-v2:personal-categories',LIMIT_KEY='carty-v2:total-budget',EXPENSE_KEY='carty-v2:expense-history';
-let personalCats=[];try{const stored=JSON.parse(localStorage.getItem(PERSONAL_KEY)||'[]');if(Array.isArray(stored))personalCats=stored.filter(validPersonalCategory)}catch{}
+let personalCats=[];try{const stored=JSON.parse(vault.getItem(PERSONAL_KEY)||'[]');if(Array.isArray(stored))personalCats=stored.filter(validPersonalCategory)}catch{}
 function validPersonalCategory(n){return typeof n==='string'&&n.length>=2&&n.length<=35&&/^[\p{L}\p{N} _-]+$/u.test(n)&&!['__proto__','constructor','prototype'].includes(n.toLowerCase())}
 function listCats(){return activeList==='general'?[...new Set([...GENERAL_CATS.filter(c=>c!=='אחר'),...personalCats,'אחר'])]:FOOD_CATS;}
-function addPersonalCategory(){const n=window.prompt('שם הקטגוריה האישית');if(n===null)return;const name=n.trim();if(!validPersonalCategory(name)){showToast('שם קטגוריה: 2–35 אותיות, מספרים או רווחים');return}if(listCats().includes(name)){showToast('הקטגוריה כבר קיימת');return}try{localStorage.setItem(PERSONAL_KEY,JSON.stringify([...personalCats,name]));personalCats.push(name);showToast('הקטגוריה נוספה לבחירת הקטגוריות: '+esc(name));render()}catch{showToast('לא ניתן לשמור קטגוריה')}}
-function storedLimit(){const x=localStorage.getItem(LIMIT_KEY);return x===null?null:Number(x)}
-function editTotalBudget(){const old=storedLimit(),x=window.prompt('התקציב הכולל לקניות אחרות בשקלים. השאר ריק לביטול התקציב.',old===null?'':String(old));if(x===null)return;const n=Number(x.trim());if(x.trim()&&(!Number.isFinite(n)||n<=0)){showToast('יש להזין סכום חיובי');return}try{if(x.trim())localStorage.setItem(LIMIT_KEY,String(n));else localStorage.removeItem(LIMIT_KEY);render()}catch{showToast('שמירת התקציב נכשלה')}}
-function expenseHistory(){try{const x=JSON.parse(localStorage.getItem(EXPENSE_KEY)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch{return {}}}
-function archiveExpenses(rows){if(activeList!=='general')return;const log=expenseHistory();for(const it of rows)if(it.done&&Number.isFinite(it.price)&&it.price>=0)log[it.id]={price:it.price,date:new Date().toISOString()};localStorage.setItem(EXPENSE_KEY,JSON.stringify(log))}
-function resetExpensePeriod(){if(!window.confirm('לאפס את ההוצאות שנצברו? המחירים ברשימה הנוכחית לא יימחקו.'))return;localStorage.removeItem(EXPENSE_KEY);render()}
+function addPersonalCategory(){const n=window.prompt('שם הקטגוריה האישית');if(n===null)return;const name=n.trim();if(!validPersonalCategory(name)){showToast('שם קטגוריה: 2–35 אותיות, מספרים או רווחים');return}if(listCats().includes(name)){showToast('הקטגוריה כבר קיימת');return}try{vault.setItem(PERSONAL_KEY,JSON.stringify([...personalCats,name]));personalCats.push(name);showToast('הקטגוריה נוספה לבחירת הקטגוריות: '+esc(name));render()}catch{showToast('לא ניתן לשמור קטגוריה')}}
+function storedLimit(){try{const x=vault.getItem(LIMIT_KEY);return x===null?null:Number(x)}catch{return null}}
+function editTotalBudget(){const old=storedLimit(),x=window.prompt('התקציב הכולל לקניות אחרות בשקלים. השאר ריק לביטול התקציב.',old===null?'':String(old));if(x===null)return;const n=Number(x.trim());if(x.trim()&&(!Number.isFinite(n)||n<=0)){showToast('יש להזין סכום חיובי');return}try{if(x.trim())vault.setItem(LIMIT_KEY,String(n));else vault.removeItem(LIMIT_KEY);render()}catch{showToast('שמירת התקציב נכשלה')}}
+function expenseHistory(){try{const x=JSON.parse(vault.getItem(EXPENSE_KEY)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch{return {}}}
+function archiveExpenses(rows){if(activeList!=='general')return;const log=JSON.parse(vault.getItem(EXPENSE_KEY)||'{}');for(const it of rows)if(it.done&&Number.isFinite(it.price)&&it.price>=0)log[it.id]={price:it.price,date:new Date().toISOString()};vault.setItem(EXPENSE_KEY,JSON.stringify(log))}
+function resetExpensePeriod(){if(!window.confirm('לאפס את ההוצאות שנצברו? המחירים ברשימה הנוכחית לא יימחקו.'))return;vault.removeItem(EXPENSE_KEY);render()}
 const BUDGET_VIS_KEY='carty-v2:budget-graph-visible';
-function budgetGraphVisible(){try{return localStorage.getItem(BUDGET_VIS_KEY)==='1'}catch{return false}}
-function toggleBudgetGraph(){try{localStorage.setItem(BUDGET_VIS_KEY,budgetGraphVisible()?'0':'1');renderBudget()}catch{showToast('לא ניתן לשמור את הגדרת התצוגה')}}
+function budgetGraphVisible(){try{return vault.getItem(BUDGET_VIS_KEY)==='1'}catch{return false}}
+function toggleBudgetGraph(){try{vault.setItem(BUDGET_VIS_KEY,budgetGraphVisible()?'0':'1');renderBudget()}catch{showToast('לא ניתן לשמור את הגדרת התצוגה')}}
 function renderBudget(){
  const show=activeList==='general';document.getElementById('v2-controls').hidden=!show;
  const panel=document.getElementById('v2-budget');if(!show){panel.hidden=true;return}
@@ -643,7 +866,7 @@ function markItemAnimation(id, type) {
 }
 let chatHistory = [];
 let micSession=null;
-let collapsedCats = new Set(JSON.parse(localStorage.getItem(activeList==='food'?'carty-v2:collapsed_cats':'carty-v2:collapsed_cats_general') || '[]'));
+let collapsedCats = new Set(readView(activeList==='food'?'carty-v2:collapsed_cats':'carty-v2:collapsed_cats_general',[]));
 const categoryFolds = new Map(); // running delayed/category closing/opening animations
 let _suppressListFLIP = false;
 function renderWithoutListFLIP() {
@@ -651,20 +874,18 @@ function renderWithoutListFLIP() {
   try { render(); } finally { _suppressListFLIP = false; }
 }
 function saveCollapsedCats() {
-  localStorage.setItem(activeList==='food'?'carty-v2:collapsed_cats':'carty-v2:collapsed_cats_general', JSON.stringify([...collapsedCats]));
+  vault.setItem(activeList==='food'?'carty-v2:collapsed_cats':'carty-v2:collapsed_cats_general', JSON.stringify([...collapsedCats]));
 }
 function findCategoryGroup(cat) {
   return [...document.querySelectorAll('#items-scroll .cat-group')]
     .find(el => el.dataset.cat === cat);
 }
-let catOrderOverride = JSON.parse(localStorage.getItem(activeList==='food'?'carty-v2:cat_order':'carty-v2:cat_order_general') || 'null');
+let catOrderOverride = readView(activeList==='food'?'carty-v2:cat_order':'carty-v2:cat_order_general',null);
 
 // ── Firebase init: independent lists, existing food doc untouched ──
 
 function initFirebase(){connectActiveList()}
 function setListReady(ready){listReady=ready;document.getElementById('send-btn').disabled=!ready;document.getElementById('items-scroll').style.pointerEvents=ready?'':'none'}
-function connectActiveList(){try{const loaded=JSON.parse(localStorage.getItem('carty-local-v2:list:'+activeList)||'[]');items=Array.isArray(loaded)?loaded:[];listsByType[activeList]=items;setListReady(true);setSyncStatus('synced','מקומי בלבד');render()}catch{setListReady(false);setSyncStatus('','שגיאת אחסון מקומי')}}
-async function persistItems(){if(!listReady)return;try{listsByType[activeList]=items;localStorage.setItem('carty-local-v2:list:'+activeList,JSON.stringify(items));setSyncStatus('synced','נשמר מקומית')}catch{setSyncStatus('','שגיאת שמירה');showToast('השמירה המקומית נכשלה')}}
 function updateListUI(){
  const general=activeList==='general';
  for(const type of ['food','general']){
@@ -685,11 +906,12 @@ function switchList(next,navigate=true){
  if(document.getElementById('v2-paid-dialog').open)document.getElementById('v2-paid-dialog').close();
  listsByType[activeList]=items;
  activeList=next;items=listsByType[next];
- collapsedCats=new Set(JSON.parse(localStorage.getItem(next==='food'?'carty-v2:collapsed_cats':'carty-v2:collapsed_cats_general')||'[]'));
- catOrderOverride=JSON.parse(localStorage.getItem(next==='food'?'carty-v2:cat_order':'carty-v2:cat_order_general')||'null');
+ try{localStorage.setItem('carty-v2:last-list',next)}catch{}
+ collapsedCats=new Set(readView(next==='food'?'carty-v2:collapsed_cats':'carty-v2:collapsed_cats_general',[]));
+ catOrderOverride=readView(next==='food'?'carty-v2:cat_order':'carty-v2:cat_order_general',null);
  categoryFolds.forEach(f=>{clearTimeout(f.timer);f.animation?.cancel();});
  categoryFolds.clear();chatHistory=[];
- updateListUI();resetCountMotion();setListReady(false);render();connectActiveList();
+ updateListUI();resetCountMotion();setListReady(false);connectActiveList();
  if(navigate&&window.location.hash!=='#'+next)window.location.hash=next;
 }
 window.addEventListener('hashchange',()=>{
@@ -876,7 +1098,7 @@ function render() {
             <div class="item-name-wrap">
               <button class="item-name ${it.done?'done':''}" onclick="editItemName('${it.id}')">${esc(it.name)}</button>
               ${Number.isFinite(it.budget)?`<span style="color:var(--accent);font-size:12px">תקציב: ₪${it.budget.toLocaleString("he-IL")}</span>`:""}${Number.isFinite(it.price)?`<span style="color:var(--muted);font-size:12px">מחיר: ₪${it.price.toLocaleString("he-IL")}</span>`:""}
-               <span class="item-note" contenteditable="true" data-id="${it.id}" onblur="saveNote('${it.id}',this)" onkeydown="noteKey(event,this)">${esc(it.note||'')}</span>
+               <span class="item-note" contenteditable="true" data-id="${it.id}" oninput="saveNote(this.dataset.id,this)" onblur="saveNote('${it.id}',this)" onkeydown="noteKey(event,this)">${esc(it.note||'')}</span>
             </div>
             <button class="cat-chip" onclick="openCatPicker('${it.id}',this,event)" title="שנה קטגוריה"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--border2)"><polyline points="6 9 12 15 18 9"/></svg></button>
             ${qtyHtml}
@@ -1189,7 +1411,7 @@ function startCatDrag(e) {
     ghost.remove();
     group.classList.remove('dragging');
     catOrderOverride = [...container.querySelectorAll('.cat-group')].map(g => g.dataset.cat);
-    localStorage.setItem(activeList==='food'?'carty-v2:cat_order':'carty-v2:cat_order_general', JSON.stringify(catOrderOverride));
+    vault.setItem(activeList==='food'?'carty-v2:cat_order':'carty-v2:cat_order_general', JSON.stringify(catOrderOverride));
   };
 
   document.addEventListener('pointermove', onMove);
@@ -1222,7 +1444,7 @@ function openCatPicker(id, btn, e) {
 
 function pickCat(cat) {
   const it = items.find(i => i.id === _catTarget);
-  if (it) { if(activeList==='general')try{CartyBrain.learn(it.name,cat)}catch{} it.category = cat; persistItems(); render(); }
+  if (it) { if(activeList==='general')try{CartyBrain.learn(it.name,cat)}catch{} it.category = cat; if(persistItems())try{saveLesson(it.name,{name:it.name,list:activeList,category:cat})}catch{showToast('הקטגוריה נשמרה ברשימה בלבד')} render(); }
   document.getElementById('cat-picker').classList.remove('open');
 }
 
@@ -1581,6 +1803,10 @@ for(const [category,group] of Object.entries(SUPERMARKET_PRODUCTS)){
  }
 }
 // Department order follows FOOD_CATS. Keep phrase matching separate from glued-word segmentation.
+for(const item of 'שיפוד|שיפודים|שפודים|שיפודי פרגית|שיפודי פרגיות|שיפודי כבש|שיפודי טלה|שיפודי עוף|שיפודי הודו|שיפודי בקר|שיפודי קבב|שיפודי בשר|שיפודי דג|שיפודי סלמון|שיפודים למנגל|שיפודים לעל האש|שיפודים של פרגיות|שיפודים של עוף|שיפודים של בשר|שיפודים מוכנים|שיפודי כבד|שיפודי לבבות|שיפודי אנטריקוט|שיפודי סינטה|שיפודי חזה עוף'.split('|'))supermarketCategories.set(item,'בשר ודגים');
+for(const item of 'שיפודי עץ|שיפודי במבוק|שיפודי מתכת|שיפודי נירוסטה|שיפודים מעץ|שיפודים ממתכת|מקלות לשיפודים|פחמים|פחמים למנגל|מנגל חד פעמי|רשת למנגל|מדליק פחמים'.split('|'))supermarketCategories.set(item,'אחר');
+supermarketCategories.set('שיפודי ירקות','ירקות ופירות');
+supermarketCategories.set('שיפודי פירות','ירקות ופירות');
 const marketGroups=[
  "עגבנייה אורגנית|עגבנייה טרית|עגבניות אורגניות|עגבניות טריות|מלפפון אורגני|מלפפון טרי|מלפפונים אורגניים|מלפפונים טריים|גזר אורגני|גזר טרי|גזרים אורגניים|גזרים טריים|קישוא אורגני|קישוא טרי|קישואים אורגניים|קישואים טריים|חציל אורגני|חציל טרי|חצילים אורגניים|חצילים טריים|פלפל אורגני|פלפל טרי|פלפלים אורגניים|פלפלים טריים|כרוב אורגני|כרוב טרי|כרובים אורגניים|כרובים טריים|בצל אורגני|בצל טרי|בצלים אורגניים|בצלים טריים|תפוח אורגני|תפוח טרי|תפוחים אורגניים|תפוחים טריים|אגס אורגני|אגס טרי|אגסים אורגניים|אגסים טריים|תפוז אורגני|תפוז טרי|תפוזים אורגניים|תפוזים טריים|לימון אורגני|לימון טרי|לימונים אורגניים|לימונים טריים|בננה אורגנית|בננה טרית|בננות אורגניות|בננות טריות|בטטה אורגנית|בטטה טרית|בטטות אורגניות|בטטות טריות|אבוקדו אורגני|אבוקדו טרי|תות אורגניות|תות טריות|תותים אורגניים|תותים טריים|שזיף אורגני|שזיף טרי|שזיפים אורגניים|שזיפים טריים|אפרסק אורגני|אפרסק טרי|אפרסקים אורגניים|אפרסקים טריים|נקטרינה אורגנית|נקטרינה טרית|נקטרינות אורגניות|נקטרינות טריות|קלמנטינה אורגנית|קלמנטינה טרית|קלמנטינות אורגניות|קלמנטינות טריות|רימון אורגני|רימון טרי|רימונים אורגניים|רימונים טריים|עגבניות שרי|עגבניות תמר|עגבניות אשכולות|עגבניות מגי|עגבניה שרי|עגבניה תמר|עגבניה אשכולות|עגבניה מגי|מלפפון בייבי|מלפפון מיני|מלפפון בלדי|מלפפונים בייבי|מלפפונים מיני|מלפפונים בלדי|תפוח גאלה|תפוח פינק ליידי|תפוח גרני סמית|תפוח סמית|תפוח זהוב|תפוח חרמון|תפוח פוג׳י|תפוחים גאלה|תפוחים פינק ליידי|תפוחים גרני סמית|תפוחים סמית|תפוחים זהוב|תפוחים חרמון|תפוחים פוג׳י|תפוח אדמה לאפייה|תפוח אדמה לבישול|תפוח אדמה לטיגון|תפוח אדמה למדורה|תפוח אדמה בתפזורת|תפוחי אדמה לאפייה|תפוחי אדמה לבישול|תפוחי אדמה לטיגון|תפוחי אדמה למדורה|תפוחי אדמה בתפזורת|חסה אייסברג|חסה סלנובה|חסה לאליק|חסה עגולה|חסה מסולסלת|חסות אייסברג|חסות סלנובה|חסות לאליק|חסות עגולה|חסות מסולסלת|פטריות פורטובלו|פטריות שיטאקי|פטריות יער|פטריות מלך היער|פטריות חומות|פטריות פרוסות|כרוב|כרובית|ברוקולי|חסה|תרד|קייל|עלי בייבי|עלי רוקט|עלי סלק|מנגולד|גרגיר הנחלים|לימון|ליים|צנוניות|סלק|כרישה|שום|אספרגוס|נבטים|נבטי חמנייה|נבטי שעועית|שורש סלרי|שורש פטרוזיליה|לפת|דלורית|דלעת|דלעת ערמונים|קולורבי|בצל ירוק|בצל סגול|בצל לבן|בטטה סגולה|בטטה לבנה|תירס|קלחי תירס|שומר|פטרוזיליה|כוסברה|שמיר|נענע|בזיליקום|תימין|טימין|מרווה|רוזמרין|עירית|לואיזה|ג׳ינג׳ר|זנגביל|כורכום טרי|פלפל צ׳ילי|פלפל שושקה|פלפל שאטה|פלפל חריף|חציל בלאדי|קישוא עגול|זוקיני|במיה|אפונת שלג|חוביזה|אבטיח|מלון|אננס|מנגו|פפאיה|קיווי|אפרסמון|אפרסמונים|תאנה|תאנים|תמר|תמרים|ענבים|אוכמניות|דובדבן|דובדבנים|פטל|תות שדה|תותי שדה|ליצ׳י|פסיפלורה|גויאבה|גויאבות|פיטאיה|סברס|שסק|משמשים|אשכוליות|פומלית|פומלות|קוקוס|אגוז קוקוס|חמוציות|פירות יער|סלט ירקות|לקט ירקות|ירקות למרק|סלט עלים|עלי חסה|עלי תרד|ענבים ירוקים|ענבים אדומים|ענבים שחורים|ענבים ללא חרצנים|פלפלים אדומים|פלפלים ירוקים|פלפלים צהובים|תפוחים אדומים|תפוחים ירוקים|תפוחים צהובים|ענבים צהובים|עגבניה|עגבניות|מלפפונים|גזרים|קישואים|חצילים|פלפלים|כרובים|בצלים|תפוחים|אגסים|תפוזים|לימונים|בננות|בטטות|תותים|שזיפים|אפרסקים|נקטרינות|קלמנטינות|רימונים|חסות|מלונים|אבטיחים|פטרייה|פטריה|גמבות|קישוא|דלעות|תירסים|אגס|שזיף|פטריות",
  "לחם כוסמין|לחם חיטה מלאה|לחם שיפון|לחם מחמצת|לחם דגנים|לחם ללא גלוטן|לחם קמח מלא|לחם עם שומשום|לחמניות כוסמין|לחמניות חיטה מלאה|לחמניות שיפון|לחמניות מחמצת|לחמניות דגנים|לחמניות ללא גלוטן|לחמניות קמח מלא|לחמניות עם שומשום|פיתות כוסמין|פיתות חיטה מלאה|פיתות שיפון|פיתות מחמצת|פיתות דגנים|פיתות ללא גלוטן|פיתות קמח מלא|פיתות עם שומשום|פיתה כוסמין|פיתה חיטה מלאה|פיתה שיפון|פיתה מחמצת|פיתה דגנים|פיתה ללא גלוטן|פיתה קמח מלא|פיתה עם שומשום|בגט כוסמין|בגט חיטה מלאה|בגט שיפון|בגט מחמצת|בגט דגנים|בגט ללא גלוטן|בגט קמח מלא|בגט עם שומשום|בייגל כוסמין|בייגל חיטה מלאה|בייגל שיפון|בייגל מחמצת|בייגל דגנים|בייגל ללא גלוטן|בייגל קמח מלא|בייגל עם שומשום|חלה כוסמין|חלה חיטה מלאה|חלה מחמצת|חלה דגנים|חלה ללא גלוטן|חלה קמח מלא|חלה עם שומשום|טורטיות כוסמין|טורטיות חיטה מלאה|טורטיות שיפון|טורטיות מחמצת|טורטיות דגנים|טורטיות ללא גלוטן|טורטיות קמח מלא|טורטיות עם שומשום|לחמנייה כוסמין|לחמנייה חיטה מלאה|לחמנייה שיפון|לחמנייה מחמצת|לחמנייה דגנים|לחמנייה ללא גלוטן|לחמנייה קמח מלא|לחמנייה עם שומשום|לחם אחיד|לחם לבן|לחם אחיד פרוס|לחם לבן פרוס|לחם כפרי|לחם קל פרוס|לחם שיפון מלא|לחם כוסמין מלא|לחם דגנים מלאים|לחם שבעה דגנים|לחם שחור|לחם אגוזים|לחם זיתים|לחם ללא סוכר|לחם ללא שמרים|לחם טוסט|לחם לסנדוויצ׳ים|לחם לכריכים|לחם בריאות|לחם חלבון|לחם קסטן|לחמניות לנקניקיות|לחמניות להמבורגר|לחמניות מתוקות|לחמניות עגולות|לחמניות אצבע|לחמניות בית ספר|לחמניות בריוש|לחמניות קלות|בורקס גבינה|בורקס חמאה|בורקס שוקולד|בורקס שקדים|בורקס תרד|בורקס פטריות|בורקסים גבינה|בורקסים חמאה|בורקסים תרד|בורקסים פטריות|קרואסון גבינה|קרואסון חמאה|קרואסון שוקולד|קרואסון שקדים|קרואסון תרד|קרואסון פטריות|קרואסונים גבינה|קרואסונים חמאה|קרואסונים שוקולד|קרואסונים שקדים|קרואסונים תרד|קרואסונים פטריות|מאפה גבינה|מאפה חמאה|מאפה שוקולד|מאפה שקדים|מאפה תרד|מאפה פטריות|מאפים גבינה|מאפים חמאה|מאפים שוקולד|מאפים שקדים|מאפים תרד|מאפים פטריות|עוגת שוקולד|עוגת גבינה|עוגת תפוחים|עוגת גזר|עוגת דבש|עוגת תפוזים|עוגת לימון|עוגת קינמון|עוגת וניל|עוגת שמנת|עוגת קפה|עוגת אגוזים|עוגת פרג|עוגת קוקוס|עוגת בננות|עוגת קרם|עוגת שמרים|עוגות שוקולד|עוגות גבינה|עוגות תפוחים|עוגות גזר|עוגות דבש|עוגות תפוזים|עוגות לימון|עוגות קינמון|עוגות וניל|עוגות שמנת|עוגות קפה|עוגות אגוזים|עוגות פרג|עוגות קוקוס|עוגות בננות|עוגות קרם|עוגות שמרים|עוגה בטעם שוקולד|עוגה בטעם גבינה|עוגה בטעם תפוחים|עוגה בטעם גזר|עוגה בטעם דבש|עוגה בטעם תפוזים|עוגה בטעם לימון|עוגה בטעם קינמון|עוגה בטעם וניל|עוגה בטעם שמנת|עוגה בטעם קפה|עוגה בטעם אגוזים|עוגה בטעם פרג|עוגה בטעם קוקוס|עוגה בטעם בננות|עוגה בטעם קרם|עוגה בטעם שמרים|חלה מתוקה|חלה לשבת|חלות לשבת|לחמניה|פיתות ביס|לחם אנג׳ל|לחם ברמן|לחם דגנית עין בר|חלה קלועה|לחם כפרי מלא|בגטים|בייגל ירושלמי|לחם שום|פיתות דרוזיות|לאפות|טורטייה|טורטיה|טורטיות תירס|חלה פרוסה|לחמניות חלב|סופגנייה|סופגניות|רוגלך|מאפינס|מאפין|עוגה|עוגות|שמרים שוקולד|עוגת שמרים שוקולד|קראנץ שוקולד|פאי תפוחים|פאי לימון|פיתות|לחמניות|קרואסונים|בורקסים|חלות|לחמים|מאפים|בייגלים",
@@ -1644,7 +1870,7 @@ const productKeys=new Set([...KNOWN_GENERAL_ITEMS,...KNOWN_GENERAL_PHRASES,...KN
 const splitKeys=new Set([...productKeys,...supermarketCategories.keys(),...spellingHints.keys()]);
 const singleKeys=new Set([...splitKeys].filter(x=>!x.includes(' ')));
 const singleProducts=[...productKeys].filter(x=>!x.includes(' '));
-const maxPhrase=Math.max(...[...splitKeys].map(x=>x.split(' ').length));
+let maxPhrase=Math.max(...[...splitKeys].map(x=>x.split(' ').length));
 function productNorm(x){
   return String(x).toLowerCase().replace(/[\u0591-\u05c7]/g,'').replace(/[׳’'"]/g,'').replace(/[־-]/g,' ').replace(/\s+/g,' ').trim();
 }
@@ -1769,10 +1995,11 @@ function localShoppingCommand(input) {
     const target=m[1].replace(/\s+(?:כ?לא\s+נקנה|כ?נקנה|כ?קנוי|שנקנה|לא\s+קניתי)\s*$/,'');
     return {action:'toggle_done',target:matchedName(target),done};
   }
-  m=clean.match(/^(?:תוסיף|תוסיפי|הוסף|הוסיפי|תכניס|תכניסי|להוסיף|צריך|צריכה|אני צריך|אני צריכה|תקנה|תקני|קנה|קני)\s+(.+)$/);
+  const request=clean.replace(/^(?:בבקשה |אפשר |אפשר בבקשה |אתה יכול |את יכולה )(?=(?:להוסיף|לרשום|להכניס|תוסיף|תוסיפי|תכניס|תכניסי|תרשום|תרשמי)\s)/,'').replace(/\s+בבקשה$/,'');
+  m=request.match(/^(?:תוסיף|תוסיפי|הוסף|הוסיפי|תכניס|תכניסי|להכניס|להוסיף|תרשום|תרשמי|לרשום|תביא|תביאי|חסר לי|חסרים לי|נגמר לי|נגמרו לי|צריך|צריכה|צריכים|אנחנו צריכים|אני צריך|אני צריכה|אני רוצה לקנות|תקנה|תקני|קנה|קני)\s+(.+)$/);
   const direct=splitKeys.has(productNorm(clean.split(/[,;]/)[0]))||/^מי (?:קוקוס|פה|טוניק)(?:\s|$)/.test(clean)||(!m && clean.length<=500 && !/^(?:איך|מה|מי|מתי|כמה|למה|אפשר|יש|תן|תני|בבקשה|האם|תסביר|ספר)\s/.test(clean));
   if(!m && !direct) return null;
-  const payload=(m?m[1]:clean).replace(/^(?:(?:לי|את|לרשימה|לקנות)\s+)+/,'').trim();
+  const payload=(m?m[1]:request).replace(/^(?:(?:לי|לנו|בבקשה|את|לרשימת הקניות|לרשימה|לקנות)\s+)+/,'').trim();
   if(!payload || /(?:מתכון|הוראות|איך מכינים|ארוחה ל)/.test(payload)) return null;
   const categories=[
     ['ירקות ופירות',/עגבנ|מלפפ|בננ|תפוח|אבוקד|גזר|גמבה|בצל|חס[הא]|לימון|תפוז|פלפל|ענב|תות|קישוא|פטריות|בטטה|ברוקולי|חציל/],
@@ -1868,8 +2095,101 @@ function foodCategory(name){
  return rules.find(([c,re])=>re.test(n))?.[0]||'שימורים ויבשים';
 }
 const SPELL_KEY='carty-v2:spelling';
-let spelling={};try{spelling=JSON.parse(localStorage.getItem(SPELL_KEY)||'{}')||{}}catch{}
-function learnSpelling(from,to){const key=productNorm(from);if(!key)return;spelling[key]=to;try{localStorage.setItem(SPELL_KEY,JSON.stringify(spelling))}catch{}}
+let spelling={};try{spelling=JSON.parse(vault.getItem(SPELL_KEY)||'{}')||{}}catch{}
+const TEACH_KEY='carty-v2:lessons';
+const lessonBase=new Set(splitKeys);
+let lessons=[],lessonModel=null;
+const teacher=id=>document.getElementById('teach-'+id);
+function initLessons(){
+ lessons=JSON.parse(vault.getItem(TEACH_KEY)||'[]');
+ const samples={};
+ for(const rule of lessons){
+   const group=rule.list+'|'+rule.category;
+   (samples[group]??=[]).push(rule.source,rule.name);
+ }
+ lessonModel=lessons.length?CartyBrain.createModel(samples):null;
+ splitKeys.clear();singleKeys.clear();
+ for(const key of [...lessonBase,...Object.keys(spelling),...lessons.flatMap(x=>[productNorm(x.source),productNorm(x.name)])]){
+   splitKeys.add(key);
+   if(!key.includes(' '))singleKeys.add(key);
+   maxPhrase=Math.max(maxPhrase,key.split(' ').length);
+ }
+}
+function findLesson(text){
+ const n=productNorm(text);
+ return lessons.find(x=>productNorm(x.source)===n)||lessons.find(x=>productNorm(x.name)===n);
+}
+function suggestLesson(name){
+ const predicted=lessonModel?.classify(name);
+ if(!predicted||predicted.needsReview||predicted.similarity<0.58)return null;
+ const [list,category]=predicted.category.split('|');
+ return {list,category};
+}
+function saveLesson(source,rule){
+ const key=productNorm(source);
+ if(!key||key.length>90||/[,;\n]/.test(source))throw Error('יש להזין ביטוי אחד ללא פסיקים');
+ const current=JSON.parse(vault.getItem(TEACH_KEY)||'[]').filter(r=>productNorm(r.source)!==key);
+ if(rule)current.unshift({source,...rule});
+ vault.setItem(TEACH_KEY,JSON.stringify(current));
+ initLessons();
+}
+function teachOptions(category){
+ const select=teacher('cat');
+ const cats=teacher('list').value==='food'?FOOD_CATS:[...GENERAL_CATS,...personalCats];
+ select.replaceChildren(...cats.map(x=>new Option(x,x)));
+ select.value=cats.includes(category)?category:'אחר';
+}
+function fillLesson(){
+ const source=teacher('source').value.trim();
+ const rule=lessons.find(x=>productNorm(x.source)===productNorm(source));
+ const n=productNorm(source);
+ const name=rule?.name??(Object.hasOwn(spelling,n)?spelling[n]:spellingHints.get(n)||source);
+ teacher('name').value=name;
+ const cat=foodCategory(name),suggested=cat?null:suggestLesson(name);
+ teacher('list').value=rule?.list||suggested?.list||(cat?'food':activeList);
+ teachOptions(rule?.category||cat||suggested?.category||guessGeneralCategory(name));
+ teacher('delete').hidden=!rule&&!Object.hasOwn(spelling,n);
+ teacher('status').textContent='';
+}
+function lessonHistory(){
+ const history=teacher('history');history.replaceChildren();
+ const entries=[...lessons,...Object.entries(spelling).filter(([key])=>!lessons.some(x=>productNorm(x.source)===key)).map(([source,name])=>({source,name}))];
+ for(const entry of entries){
+   const btn=document.createElement('button');btn.type='button';
+   btn.textContent=entry.source+' ← '+entry.name+(entry.category?' · '+entry.category:'');
+   btn.onclick=()=>{teacher('source').value=entry.source;fillLesson();teacher('details').open=false;teacher('name').focus()};
+   history.append(btn);
+ }
+ if(!entries.length)history.textContent='אין עדיין תיקונים';
+}
+teacher('open').onclick=()=>{
+ teacher('source').value=document.getElementById('txt').value.trim().slice(0,90);
+ fillLesson();lessonHistory();document.getElementById('teach').showModal();
+};
+teacher('source').oninput=fillLesson;
+teacher('list').onchange=()=>teachOptions();
+teacher('form').onsubmit=e=>{
+ e.preventDefault();
+ const source=teacher('source').value.trim(),name=teacher('name').value.trim();
+ try{
+   if(!productNorm(name))throw Error();
+   saveLesson(source,{name,list:teacher('list').value,category:teacher('cat').value});
+   lessonHistory();teacher('delete').hidden=false;teacher('status').textContent='נשמר במכשיר. התיקון יחול בהוספה הבאה.';
+ }catch{teacher('status').textContent='התיקון לא נשמר. בדקו את הביטוי ואת האחסון.'}
+};
+teacher('delete').onclick=()=>{
+ try{
+   const source=teacher('source').value;
+   saveLesson(source,null);
+   const old=JSON.parse(vault.getItem(SPELL_KEY)||'{}');
+   delete old[productNorm(source)];vault.setItem(SPELL_KEY,JSON.stringify(old));spelling=old;
+   initLessons();lessonHistory();fillLesson();teacher('status').textContent='התיקון הוסר';
+ }catch{teacher('status').textContent='לא ניתן למחוק את התיקון'}
+};
+try{initLessons()}catch{}
+window.addEventListener('storage',e=>{if(e.key===TEACH_KEY)try{initLessons()}catch{}});
+
+function learnSpelling(from,to){const key=productNorm(from);if(!key)return;spelling[key]=to;try{vault.setItem(SPELL_KEY,JSON.stringify(spelling))}catch{}}
 function editDistance(a,b){const d=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));for(let i=0;i<=a.length;i++)d[i][0]=i;for(let j=0;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[a.length][b.length]}
 function spellingSuggestion(name){
  const n=productNorm(name);
@@ -1897,7 +2217,19 @@ async function resolveCartyItems(cmd,origin){
  if(cmd?.action!=='add')return cmd;
  const out=[];
  for(const it of cmd.items){
-  const original=it.name;const guess=spellingSuggestion(original);
+  const original=it.name;
+  const lesson=findLesson(original);
+  if(lesson){
+    const name=productNorm(lesson.source)===productNorm(original)?lesson.name:original;
+    out.push({...it,name,list:lesson.list,category:lesson.category});continue;
+  }
+  const guess=spellingSuggestion(original);
+  if(!guess.known&&!guess.suggest){
+    const prediction=suggestLesson(original);
+    if(prediction&&window.confirm('לפי התיקונים שלך, להוסיף את ״'+original+'״ לקטגוריה ״'+prediction.category+'״?')){
+      out.push({...it,...prediction});continue;
+    }
+  }
   let name=guess.name;
   if(guess.suggest){const answer=window.prompt('נכתב ״'+original+'״. '+(guess.options?.length>1?'אפשרויות: '+guess.options.slice(0,4).join(' / '):'האם התכוונת ל־'+guess.name+'?')+' ביטול ישאיר את המקור.',guess.name);
     name=answer?.trim()||original;
@@ -1922,10 +2254,10 @@ async function addRoutedItems(entries,origin,onProgress){
  if(other.length){
   const target=origin==='food'?'general':'food';
   const key='carty-local-v2:list:'+target;
-  let stored=JSON.parse(localStorage.getItem(key)||'[]');
+  let stored=readList(target).rows;
   if(!Array.isArray(stored))throw Error('לא ניתן לקרוא את הרשימה השנייה');
   for(const it of other){const ex=stored.find(i=>productNorm(i.name)===productNorm(it.name));if(ex){ex.done=false;ex.missing=false;ex.category=it.category;if(it.qty)ex.qty=it.qty;if(Number.isFinite(it.budget))ex.budget=it.budget;}else stored.push({id:crypto.randomUUID(),name:it.name,qty:it.qty||null,category:it.category,note:it.note||null,budget:Number.isFinite(it.budget)?it.budget:null,done:false});}
-  localStorage.setItem(key,JSON.stringify(stored));listsByType[target]=stored;
+  vault.setItem(key,JSON.stringify(stored));listsByType[target]=stored;
   result.routed=other.map(it=>it.name);
   if(!here.length){switchList(target);return {...result,switched:true};}
  }
@@ -2008,7 +2340,7 @@ async function processShoppingCommand(userMsg) {
    if(/^(?:כמה|מה)\s.*תקציב/.test(msg)){const sum=items.filter(i=>!i.done&&Number.isFinite(i.budget)).reduce((n,i)=>n+i.budget,0);return {action:'chat',reply:'סך התקציבים שהוגדרו לפריטים שנותרו: ₪'+sum.toLocaleString('he-IL')};}
    const priceEdit=parseLocalPriceEdit(msg,items);if(priceEdit)return priceEdit;
    if(amount&&/^(?:תעלה|תוריד|תעדכן|עדכן|שנה|תשנה|מחק|קניתי|מה|כמה|איך|האם)/.test(msg))return {action:'chat',reply:'לא הצלחתי להבין את הפעולה.'};
-   if(amount&&/(?:לכל הקניות|לכל הרשימה|תקציב כולל)/.test(msg)){if(amount.value>0){localStorage.setItem(LIMIT_KEY,String(amount.value));render();return {action:'chat',reply:'התקציב הכולל עודכן ל־₪'+amount.value}}}
+   if(amount&&/(?:לכל הקניות|לכל הרשימה|תקציב כולל)/.test(msg)){if(amount.value>0){vault.setItem(LIMIT_KEY,String(amount.value));render();return {action:'chat',reply:'התקציב הכולל עודכן ל־₪'+amount.value}}}
    if(amount&&/(?:\sוגם\s|;|\n)/.test(msg))return {action:'chat',reply:'הכנס כרגע כל מוצר בנפרד כדי למנוע שיוך תקציב שגוי.'};
    if(amount){const name=amount.name.replace(/^(?:אני (?:רוצה|מחפש|צריך)|תוסיף לי|תוסיף|להוסיף|לקנות)\s+/,'').trim();if(name&&name.length<=100)return {action:'add',items:[{name,qty:null,note:null,budget:amount.value,category:await CartyBrain.classify(name,guessGeneralCategory(name))}]};}
   }
@@ -2047,18 +2379,15 @@ async function addItemsSeq(cmdItems, onProgress) {
   for (const { name, qty, category, note, budget } of cmdItems) {
     const n = nn(name); if (!n) continue;
     const ex = [...items, ...toAdd].find(i => i.name.toLowerCase() === n.toLowerCase());
-    if (ex) { skipped.push(n); if (nn(qty)) ex.qty = nn(qty); if(Number.isFinite(budget))ex.budget=budget; ex.done = false; }
+    if (ex) { if(findLesson(n))ex.category=category; skipped.push(n); if (nn(qty)) ex.qty = nn(qty); if(Number.isFinite(budget))ex.budget=budget; ex.done = false; }
     else toAdd.push({ id: crypto.randomUUID(), name: n, qty: nn(qty), category: nn(category)||'אחר', note: nn(note), budget:Number.isFinite(budget)?budget:null, done: false });
   }
-  const big = toAdd.length > 4;
-  for (let i = 0; i < toAdd.length; i++) {
-    if(operationList!==activeList) break;
-    items.push(toAdd[i]);
+  if(toAdd.length||skipped.length){
+    items.push(...toAdd);
+    if(!persistItems())throw Error('הרשימה לא נשמרה. נסו שוב.');
     render();
-    onProgress?.(i + 1, toAdd.length);
-    if (big && i < toAdd.length - 1) await new Promise(r => setTimeout(r, 35));
+    onProgress?.(toAdd.length,toAdd.length);
   }
-  if(operationList===activeList && (toAdd.length || skipped.length)){render();await persistItems();}
   return {skipped,newIds:operationList===activeList?toAdd.map(i=>i.id):[]};
 }
 
@@ -2381,10 +2710,10 @@ function toggleTheme() {
   const isLight = document.documentElement.getAttribute('data-theme') === 'light';
   document.documentElement.setAttribute('data-theme', isLight ? '' : 'light');
   document.getElementById('theme-btn').innerHTML = isLight ? _moonSVG : _sunSVG;
-  localStorage.setItem('carty-v2:theme', isLight ? 'dark' : 'light');
+  vault.setItem('carty-v2:theme', isLight ? 'dark' : 'light');
 }
 (function initTheme(){
-  const saved = localStorage.getItem('carty-v2:theme');
+  let saved;try{saved=vault.getItem('carty-v2:theme')}catch{}
   const preferLight = window.matchMedia('(prefers-color-scheme: light)').matches;
   if (saved === 'light' || (!saved && preferLight)) {
     document.documentElement.setAttribute('data-theme', 'light');
@@ -2407,7 +2736,7 @@ function keyboardDictation(focus=false){
  micStatus('הכתבה מהאפליקציה אינה זמינה כאן. בשדה ההודעה, עבור למקלדת עברית והקש על המיקרופון של המקלדת.');
  if(focus)document.getElementById('txt').focus({preventScroll:true});
 }
-const micVersion='2.2.0';
+const micVersion='2.3.0';
 let micDebug=new URLSearchParams(location.search).get('micDebug')==='1';
 const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 let micNumber=0, localHebrew=false;
