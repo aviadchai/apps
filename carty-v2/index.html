@@ -452,9 +452,9 @@ html,body{
     <span id="sync-status">ניסוי מקומי</span><button type="button" style="font-size:11px" onclick="CartyBrain.loadSemantic().then(()=>showToast('מודל סמנטי מקומי פעיל')).catch(()=>showToast('קובצי המודל המקומיים עדיין לא הותקנו'))">מודל סמנטי</button>
     <button id="theme-btn" onclick="toggleTheme()" title="מצב תצוגה"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg></button>
   </header>
-  <button id="mic-help" type="button" style="flex:none;align-self:center;padding:6px 14px;background:transparent;color:var(--accent);font:inherit;font-size:13px;border:0;cursor:pointer">אבחון מיקרופון · 2.1.1</button>
+  <button id="mic-help" type="button" style="flex:none;align-self:center;padding:6px 14px;background:transparent;color:var(--accent);font:inherit;font-size:13px;border:0;cursor:pointer">אבחון מיקרופון · 2.1.2</button>
   <dialog id="mic-report" dir="rtl" style="margin:auto;width:min(92vw,440px);max-height:80vh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:16px">
-    <strong>אבחון מיקרופון · 2.1.1</strong>
+    <strong>אבחון מיקרופון · 2.1.2</strong>
     <p style="margin:12px 0">האבחון שומר בלשונית זו אירועי הפעלה ושגיאות בלבד, ללא קול או תוכן ההכתבה. אחרי ההפעלה סגרו את החלון, נסו להכתיב פעמיים ופתחו אותו שוב.</p>
     <button id="mic-mode" style="padding:9px"></button>
     <button style="padding:9px" onclick="document.getElementById('mic-report').close()">סגירה</button>
@@ -1561,6 +1561,25 @@ const KNOWN_GENERAL_PHRASES = `
 
 const CATALOG_BRANDS = 'תנובה טרה יטבתה שטראוס עלית אסם אוסם אחלה צבר סוגת תלמה נסטלה דנונה מולר פריגת נביעות שופרסל מילקה נוטלה היינץ הלמנס פפסי אוראו סנו פינוק סמסונג אלקטרה שיאומי אפל'.split(' ');
 const CATALOG_DESCRIPTORS = new Set('לבן לבנה צהוב צהובה שחור שחורה ירוק ירוקה אדום אדומה גדול גדולה קטן קטנה מלא דל רזה טרי טרייה אורגני אורגנית קפוא קפואה מתוק מתוקה חריף חריפה נטול ללא של זירו מקס ליטר קילו גרם שומן'.split(' '));
+const SUPERMARKET_PRODUCTS={
+ 'ירקות ופירות':'מלפפון|עגבנייה|בננה|תפוז|קלמנטינה|שזיף|נקטרינה|אפרסק|משמש|קיווי|אננס|מנגו|אבטיח|מלון|פומלה|אשכולית|רימון|אוכמניות|פטל|פטרוזיליה|כוסברה|שמיר|בזיליקום|נענע|סלרי|כרישה|שומר|צנונית|סלק|דלעת|דלורית|כרובית|קולורבי|צנון|פלפל חריף|בצל ירוק|שום|ארטישוק|שעועית ירוקה|חסה ערבית|תפוחי אדמה|פטריות שמפיניון',
+ 'מאפייה':'לחם כוסמין|לחם מחמצת|לחם מלא|לחם קל|לחם שיפון|לחם פרוס|לחמניות המבורגר|בגט|פיתה|לאפה|קרואסון|בורקס|ג׳בטה|פוקצ׳ה|מצות',
+ 'חלב וביצים':'חלב|חלב עמיד|חלב דל לקטוז|גבינת שמנת|גבינה בולגרית|גבינת פטה|גבינת עיזים|גבינת פרמזן|צפתית|לבנה|לאבנה|אשל|גיל|שמנת חמוצה|שמנת מתוקה|שמנת לבישול|חמאה|יוגורט יווני|מעדני חלב|ביצים',
+ 'בשר ודגים':'בשר בקר|בשר טחון|בשר הודו|חזה הודו|כרעיים|שוקיים|כנפיים|עוף שלם|פרגיות|פסטרמה|קבב|המבורגר|סטייק|אנטריקוט|כבד עוף|דניס|לברק|פילה סלמון|פילה אמנון|מושט',
+ 'מוצרי ניקיון':'סבון ידיים|סבון גוף|נוזל כלים|נוזל כביסה|ג׳ל כביסה|טבליות למדיח|מלח למדיח|חומר לניקוי רצפות|מסיר שומנים|מטליות|ספוגים|שקיות זבל|שקיות אוכל|נייר אפייה|נייר אלומיניום|ניילון נצמד|חיתולים|טיטולים|מגבונים לחים|משחת שיניים|מברשת שיניים|מרכך שיער|שמפו|דאודורנט|תחבושות היגייניות',
+ 'שימורים ויבשים':'חומוס|חומוס אחלה|חומוס צבר|חומוס ביתי|חומוס עם טחינה|חומוס גרגירים|גרגירי חומוס|גרגרי חומוס|חומוס מוכן|ממרח חומוס|חומוס יבש|סלט חומוס|חומוס מסעדות|טחינה גולמית|טחינה מלאה|מטבוחה|סלט חצילים|סחוג|חרדל|מיונז|קטשופ|רוטב סויה|רוטב צ׳ילי|חומץ|חומץ בלסמי|זיתים ירוקים|זיתים שחורים|תירס בשימורים|שעועית לבנה|שעועית אדומה|אפונה|עדשים כתומות|עדשים ירוקות|קמח תופח|קמח לבן|קמח כוסמין|שמרים|אבקת אפייה|סוכר וניל|אבקת סוכר|קקאו|שוקולד לאפייה|פירורי לחם|אורז בסמטי|אורז מלא|אטריות|ספגטי|פנה|לזניה|כוסמת|גריסים|סולת|דגני בוקר|חמאת בוטנים|ריבה|ממרח שוקולד|אגוזי מלך|קשיו|פיסטוקים|צימוקים|מלח גס|פלפל שחור|כורכום|קארי|אורגנו|זעתר|אבקת מרק',
+ 'משקאות':'מים מינרליים|מים מוגזים|מיץ תפוזים|מיץ תפוחים|מיץ ענבים|לימונדה|קולה זירו|ספרייט|יין אדום|יין לבן|בירה שחורה|קפה שחור|קפה נמס|נס קפה|קפסולות קפה|תה ירוק',
+ 'קפואים':'ירקות קפואים|ברוקולי קפוא|פירות קפואים|שעועית ירוקה קפואה|פיצה קפואה|שניצל תירס|בצק עלים|מלאווח|ג׳חנון|ארטיקים|גלידת וניל',
+ 'ממתקים וחטיפים':'במבה|ביסלי|דוריטוס|תפוצ׳יפס|שוקולד חלב|שוקולד מריר|שוקולד לבן|עוגיות שוקולד|ביסקוויטים|וופלים|מרשמלו|סוכריות גומי|חטיפי אנרגיה|קרקרים|חלבה|מסטיקים'
+};
+const supermarketCategories=new Map();
+for(const [category,group] of Object.entries(SUPERMARKET_PRODUCTS)){
+ for(const name of group.split('|')){
+   supermarketCategories.set(productNorm(name),category);
+   const catalog=name.includes(' ')?KNOWN_FOOD_PHRASES:KNOWN_FOOD_ITEMS;
+   if(!catalog.includes(name))catalog.push(name);
+ }
+}
 function productNorm(x){
   return String(x).toLowerCase().replace(/[\u0591-\u05c7]/g,'').replace(/[׳’'"]/g,'').replace(/[־-]/g,' ').replace(/\s+/g,' ').trim();
 }
@@ -1755,6 +1774,7 @@ const EXTRA_FOOD={
 };
 function foodCategory(name){
  const n=productNorm(name);
+ if(supermarketCategories.has(n))return supermarketCategories.get(n);
  const special=[['קפואים',/קפוא|גליד|^ציפס$/],['שימורים ויבשים',/^(רסק עגבניות|שימורי |מלפפון חמוץ|מלפפונים חמוצים|שמן |רוטב )/],['ממתקים וחטיפים',/^שוקולד/],['ירקות ופירות',/^(עגבני[הת]|עגבניות|מלפפון|מלפפונים|בננה|בננות|תפוח|תפוחים|אבוקדו|גזר|גזרים|בצל|בצלים|ענב|ענבים|תות|תותים)(?: |$)/]];
  for(const [c,re] of special)if(re.test(n))return c;
  for(const [c,v] of Object.entries(EXTRA_FOOD))if(v.split('|').some(p=>n===productNorm(p)))return c;
@@ -2294,7 +2314,7 @@ function keyboardDictation(focus=false){
  micStatus('הכתבה מהאפליקציה אינה זמינה כאן. בשדה ההודעה, עבור למקלדת עברית והקש על המיקרופון של המקלדת.');
  if(focus)document.getElementById('txt').focus({preventScroll:true});
 }
-const micVersion='2.1.1';
+const micVersion='2.1.2';
 let micDebug=new URLSearchParams(location.search).get('micDebug')==='1';
 const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 let micNumber=0, localHebrew=false;
