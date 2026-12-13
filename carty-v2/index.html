@@ -332,12 +332,16 @@ header{display:flex;align-items:center;gap:10px;padding:12px 16px;padding-top:ca
 .item-name-wrap{min-width:0;}
 .item-name{background:none;border:none;color:inherit;font-family:inherit;text-align:start;cursor:pointer;overflow-wrap:anywhere;}
 .swipe-action{position:absolute;inset-block:0;width:76px;border:none;color:white;font-size:24px;cursor:pointer;}
-.swipe-delete{left:0;background:var(--danger);}
-.swipe-done{right:0;background:#248a3d;}
+.swipe-delete{right:0;background:var(--danger);}
+.swipe-done{left:0;background:#248a3d;}
+.item[data-swipe="delete"]{background:var(--danger);}
+.item[data-swipe="done"]{background:#248a3d;}
+.item[data-swipe-full] .swipe-action svg,.item[data-swipe-full="done"] .swipe-done{transform:scale(1.15);}
+@media (prefers-reduced-motion:reduce){.item-content{transition:none;}}
 .chk.done{background:#248a3d;border-color:#248a3d;}
 .item:not([data-swipe="delete"]) .swipe-delete,.item:not([data-swipe="done"]) .swipe-done{visibility:hidden;}
-.item[data-swipe="delete"] .item-content{transform:translateX(76px);}
-.item[data-swipe="done"] .item-content{transform:translateX(-76px);}
+.item[data-swipe="delete"] .item-content{transform:translateX(-76px);}
+.item[data-swipe="done"] .item-content{transform:translateX(76px);}
 #rename-input{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid var(--border2);border-radius:10px;background:var(--surface2);color:var(--text);margin-bottom:14px;}
 #rename-error{color:var(--danger);font-size:13px;margin-bottom:10px;}
 @media(max-width:640px){.item-content{padding:14px 16px;min-height:52px;}}
@@ -1091,8 +1095,8 @@ function render() {
                 ? `<span class="item-qty">${esc(it.qty)}</span>`
                 : `<button class="qty-add" onclick="changeQty('${it.id}',1)" title="הוסף כמות">+</button>`);
           return `<div class="item${it.missing?' missing':''}" data-id="${esc(it.id)}" data-view="${encodeURIComponent(JSON.stringify([it.name,it.note,it.qty,it.health,it.budget,it.price]))}">
-            <button class="swipe-action swipe-delete" onclick="delItem('${it.id}')" aria-label="הסר מוצר">×</button>
-            <button class="swipe-action swipe-done" onclick="toggle('${it.id}')" aria-label="סמן או בטל נקנה">✓</button>
+            <button class="swipe-action swipe-delete" onclick="delItem('${it.id}')" aria-label="הסר מוצר"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v6m4-6v6"/></svg></button>
+            <button class="swipe-action swipe-done" onclick="markSwipeDone('${it.id}')" aria-label="סמן כנוסף לעגלה">✓</button>
             <div class="item-content"><div class="chk ${it.done?'done':''}${it.missing&&!it.done?' miss':''}" onclick="toggle('${it.id}')"></div>
             ${it.health ? `<span class="health-dot h${it.health}"></span>` : ''}
             <div class="item-name-wrap">
@@ -2621,50 +2625,90 @@ function showAddedFeedback(names, edited = false) {
   update();
 })();
 
-// Delegated gestures survive list reconciliation. Vertical movement stays native.
-(function initRowSwipes() {
-  const scroll = document.getElementById('items-scroll');
-  let gesture = null, suppressClickUntil = 0;
-  scroll.addEventListener('pointerdown', e => {
-    if (_finishingShopping || e.isPrimary === false || e.button !== 0) return;
-    const row = e.target.closest('.item');
-    if (!row || e.target.closest('.swipe-action,.chk,.drag-handle,input,textarea,[contenteditable],button:not(.item-name)')) return;
-    for (const open of scroll.querySelectorAll('[data-swipe]')) if (open !== row) delete open.dataset.swipe;
-    gesture = {row, id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,active:false};
-  });
-  scroll.addEventListener('pointermove', e => {
-    if (!gesture || e.pointerId !== gesture.id) return;
-    const dx = e.clientX-gesture.x, dy = e.clientY-gesture.y;
-    if (!gesture.active) {
-      if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { gesture = null; return; }
-      if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy)*1.3) return;
-      gesture.active = true;
-      gesture.row.setPointerCapture(e.pointerId);
-    }
-    gesture.dx = dx;
-    gesture.row.dataset.swipe = dx > 0 ? 'delete' : 'done';
-    const content = gesture.row.querySelector('.item-content');
-    content.style.transition = 'none';
-    content.style.transform = 'translateX('+Math.max(-90,Math.min(90,dx))+'px)';
-  });
-  function finish(e) {
-    if (!gesture || e.pointerId !== gesture.id) return;
-    const {row,dx,active} = gesture;
-    if (active) {
-      suppressClickUntil = Date.now()+350;
-      const content = row.querySelector('.item-content');
-      content.style.transition = '';
-      content.style.transform = '';
-      if (e.type === 'pointercancel' || Math.abs(dx) < 42) delete row.dataset.swipe;
-      if (row.hasPointerCapture(e.pointerId)) row.releasePointerCapture(e.pointerId);
-    }
-    gesture = null;
-  }
-  scroll.addEventListener('pointerup',finish);
-  scroll.addEventListener('pointercancel',finish);
-  scroll.addEventListener('click',e => {
-    if (Date.now()<suppressClickUntil) {e.preventDefault();e.stopImmediatePropagation();}
-  },true);
+let lastSwipeDeletion=null;
+function markSwipeDone(id){
+ const it=items.find(i=>i.id===id);
+ if(it&&!it.done)toggle(id); // Reuses the existing paid-price prompt.
+}
+function deleteFullSwipe(id){
+ if(!listReady||_finishingShopping)return;
+ const index=items.findIndex(i=>i.id===id);
+ if(index<0)return;
+ const item=items[index];
+ const restore={item,index,list:activeList};
+ items=items.filter(i=>i.id!==id);
+ if(!persistItems())return;
+ lastSwipeDeletion=restore;
+ render();
+ showToast('הפריט נמחק. <button type="button" onclick="undoSwipeDelete()">ביטול מחיקה</button>',true);
+ clearTimeout(_toastTimer);
+ _toastTimer=setTimeout(()=>{if(lastSwipeDeletion===restore)lastSwipeDeletion=null;closeToast();},8000);
+}
+function undoSwipeDelete(){
+ const undo=lastSwipeDeletion;
+ if(!undo||undo.list!==activeList||!listReady||_finishingShopping)return;
+ lastSwipeDeletion=null;
+ if(!items.some(i=>i.id===undo.item.id)){
+   items.splice(Math.min(undo.index,items.length),0,undo.item);
+   if(!persistItems())return;
+   render();
+ }
+ closeToast();
+}
+
+// The sign of clientX is physical, regardless of the interface direction.
+(function initRowSwipes(){
+ const scroll=document.getElementById('items-scroll');
+ let gesture=null,suppressClickUntil=0;
+ scroll.addEventListener('pointerdown',e=>{
+   if(e.isPrimary===false||e.button!==0)return;
+   suppressClickUntil=0;
+   if(!listReady||_finishingShopping)return;
+   const row=e.target.closest('.item');
+   if(!row||e.target.closest('.swipe-action,.chk,.drag-handle,input,textarea,[contenteditable],button:not(.item-name)'))return;
+   for(const open of scroll.querySelectorAll('[data-swipe]'))if(open!==row)delete open.dataset.swipe;
+   const width=Math.max(1,row.getBoundingClientRect().width);
+   gesture={row,id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,active:false,width,full:width*.60};
+ });
+ scroll.addEventListener('pointermove',e=>{
+   if(!gesture||e.pointerId!==gesture.id)return;
+   const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
+   if(!gesture.active){
+     if(Math.abs(dy)>10&&Math.abs(dy)>=Math.abs(dx)){gesture=null;return;}
+     if(Math.abs(dx)<12||Math.abs(dx)<Math.abs(dy)*1.3)return;
+     gesture.active=true;
+     try{gesture.row.setPointerCapture(e.pointerId);}catch{}
+   }
+   gesture.dx=dx;
+   if(Math.abs(dx)<12){delete gesture.row.dataset.swipe;delete gesture.row.dataset.swipeFull;gesture.row.querySelector('.item-content').style.transform='';return;}
+   const action=dx<0?'delete':'done';
+   const row=gesture.row,content=row.querySelector('.item-content');
+   row.dataset.swipe=action;
+   if(Math.abs(dx)>=gesture.full)row.dataset.swipeFull=action;else delete row.dataset.swipeFull;
+   content.style.transition='none';
+   content.style.transform='translateX('+Math.max(-gesture.width,Math.min(gesture.width,dx))+'px)';
+ });
+ function finish(e){
+   if(!gesture||e.pointerId!==gesture.id)return;
+   const {row,dx:moveX,x,active,full}=gesture;
+   const dx=e.type==='pointerup'&&Number.isFinite(e.clientX)?e.clientX-x:moveX;
+   gesture=null;
+   if(!active)return;
+   suppressClickUntil=Date.now()+350;
+   const content=row.querySelector('.item-content'),commit=e.type==='pointerup'&&Math.abs(dx)>=full&&row.isConnected;
+   content.style.transition='';
+   content.style.transform='';
+   delete row.dataset.swipeFull;
+   if(e.type!=='pointerup'||commit||Math.abs(dx)<42)delete row.dataset.swipe;
+   if(row.hasPointerCapture(e.pointerId))row.releasePointerCapture(e.pointerId);
+   if(commit){if(dx<0)deleteFullSwipe(row.dataset.id);else markSwipeDone(row.dataset.id);}
+ }
+ scroll.addEventListener('pointerup',finish);
+ scroll.addEventListener('pointercancel',finish);
+ scroll.addEventListener('lostpointercapture',finish);
+ scroll.addEventListener('click',e=>{
+   if(Date.now()<suppressClickUntil){e.preventDefault();e.stopImmediatePropagation();}
+ },true);
 })();
 
 let renameId = null, renameRequest = 0;
