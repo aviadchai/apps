@@ -452,6 +452,14 @@ html,body{
     <span id="sync-status">ניסוי מקומי</span><button type="button" style="font-size:11px" onclick="CartyBrain.loadSemantic().then(()=>showToast('מודל סמנטי מקומי פעיל')).catch(()=>showToast('קובצי המודל המקומיים עדיין לא הותקנו'))">מודל סמנטי</button>
     <button id="theme-btn" onclick="toggleTheme()" title="מצב תצוגה"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg></button>
   </header>
+  <button id="mic-help" type="button" style="flex:none;align-self:center;padding:6px 14px;background:transparent;color:var(--accent);font:inherit;font-size:13px;border:0;cursor:pointer">אבחון מיקרופון · 2.1.1</button>
+  <dialog id="mic-report" dir="rtl" style="margin:auto;width:min(92vw,440px);max-height:80vh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:16px">
+    <strong>אבחון מיקרופון · 2.1.1</strong>
+    <p style="margin:12px 0">האבחון שומר בלשונית זו אירועי הפעלה ושגיאות בלבד, ללא קול או תוכן ההכתבה. אחרי ההפעלה סגרו את החלון, נסו להכתיב פעמיים ופתחו אותו שוב.</p>
+    <button id="mic-mode" style="padding:9px"></button>
+    <button style="padding:9px" onclick="document.getElementById('mic-report').close()">סגירה</button>
+    <pre id="mic-history" dir="ltr" style="white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;font-size:12px;margin-top:12px"></pre>
+  </dialog>
 
 
   <nav id="list-tabs" role="tablist" aria-label="סוג רשימת קניות">
@@ -2286,8 +2294,8 @@ function keyboardDictation(focus=false){
  micStatus('הכתבה מהאפליקציה אינה זמינה כאן. בשדה ההודעה, עבור למקלדת עברית והקש על המיקרופון של המקלדת.');
  if(focus)document.getElementById('txt').focus({preventScroll:true});
 }
-const micVersion='2.1.0';
-const micDebug=new URLSearchParams(location.search).get('micDebug')==='1';
+const micVersion='2.1.1';
+let micDebug=new URLSearchParams(location.search).get('micDebug')==='1';
 const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 let micNumber=0, localHebrew=false;
 if(Recognition?.available){
@@ -2296,6 +2304,7 @@ if(Recognition?.available){
      .then(state=>{localHebrew=state==='available'}).catch(()=>{});
  }catch{}
 }
+try{micDebug=micDebug||sessionStorage.getItem('mic-enabled')==='1'}catch{}
 function traceMic(s,event,code=''){
  if(!micDebug)return;
  try{
@@ -2306,15 +2315,34 @@ function traceMic(s,event,code=''){
    sessionStorage.setItem(key,JSON.stringify(log.slice(-400)));
  }catch{}
 }
-if(micDebug){
- const details=document.createElement('details');
- details.innerHTML='<summary>Carty '+micVersion+' · אבחון הכתבה</summary><pre dir="ltr" style="max-height:25vh;overflow:auto;font-size:11px"></pre>';
- document.getElementById('mic-status').after(details);
- details.ontoggle=()=>{
-   try{details.lastChild.textContent=JSON.parse(sessionStorage.getItem('carty-v2:mic-log')||'[]')
-     .map(x=>JSON.stringify(x)).reverse().join('\n')}catch{}
- };
+function showMicReport(){
+ const dialog=document.getElementById('mic-report');
+ document.getElementById('mic-mode').textContent=micDebug?'כיבוי ומחיקת האבחון':'הפעלת אבחון';
+ let report='';
+ try{
+   const rows=JSON.parse(sessionStorage.getItem('carty-v2:mic-log')||'[]');
+   const groups=new Map();
+   for(const x of rows){
+     if(!groups.has(x.id))groups.set(x.id,[]);
+     groups.get(x.id).push(x);
+   }
+   report=Array.from(groups.values()).reverse().map(group=>{
+     const first=group[0];
+     return '#'+first.number+' · '+first.version+' · '+first.time.slice(11,19)+' UTC\n'+group.map(x=>x.event+(x.code?' ('+x.code+')':'')).join(' → ');
+   }).join('\n\n');
+ }catch{report='האחסון בלשונית חסום'}
+ document.getElementById('mic-history').textContent=micDebug?(report||'האבחון פעיל. ממתין להכתבה.'):'האבחון כבוי';
+ if(!dialog.open)dialog.showModal();
 }
+document.getElementById('mic-help').onclick=showMicReport;
+document.getElementById('mic-mode').onclick=()=>{
+ micDebug=!micDebug;
+ try{
+   sessionStorage.setItem('mic-enabled',micDebug?'1':'0');
+   if(!micDebug)sessionStorage.removeItem('carty-v2:mic-log');
+ }catch{}
+ showMicReport();
+};
 const retryMic='אפשר לנסות שוב או להשתמש במיקרופון של המקלדת.';
 function finishMic(s){
  if(micSession!==s)return;
