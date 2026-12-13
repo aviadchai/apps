@@ -2279,79 +2279,170 @@ function micStatus(text='',active=false,stopping=false){
  const btn=document.getElementById('mic-btn');
  btn.classList.toggle('rec',active&&!stopping);
  btn.setAttribute('aria-pressed',String(active&&!stopping));
- btn.setAttribute('aria-label',active?'סיום הכתבה':'התחלת הכתבה');
+ btn.setAttribute('aria-label',stopping?'סיום הכתבה':active?'סיום הכתבה':'התחלת הכתבה');
  document.getElementById('mic-status').textContent=text;
 }
 function keyboardDictation(focus=false){
  micStatus('הכתבה מהאפליקציה אינה זמינה כאן. בשדה ההודעה, עבור למקלדת עברית והקש על המיקרופון של המקלדת.');
  if(focus)document.getElementById('txt').focus({preventScroll:true});
 }
-function finishMic(session,commit=false,message=''){
- if(micSession!==session)return;
- clearTimeout(session.timer);
+const micVersion='2.1.0';
+const micDebug=new URLSearchParams(location.search).get('micDebug')==='1';
+const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+let micNumber=0, localHebrew=false;
+if(Recognition?.available){
+ try{
+   Recognition.available({langs:['he-IL'],processLocally:true})
+     .then(state=>{localHebrew=state==='available'}).catch(()=>{});
+ }catch{}
+}
+function traceMic(s,event,code=''){
+ if(!micDebug)return;
+ try{
+   const key='carty-v2:mic-log';
+   const log=JSON.parse(sessionStorage.getItem(key)||'[]');
+   log.push({version:micVersion,id:s.id,number:s.number,time:new Date().toISOString(),
+     event,code,phase:s.phase,audio:s.audio,local:s.local,online:navigator.onLine});
+   sessionStorage.setItem(key,JSON.stringify(log.slice(-400)));
+ }catch{}
+}
+if(micDebug){
+ const details=document.createElement('details');
+ details.innerHTML='<summary>Carty '+micVersion+' · אבחון הכתבה</summary><pre dir="ltr" style="max-height:25vh;overflow:auto;font-size:11px"></pre>';
+ document.getElementById('mic-status').after(details);
+ details.ontoggle=()=>{
+   try{details.lastChild.textContent=JSON.parse(sessionStorage.getItem('carty-v2:mic-log')||'[]')
+     .map(x=>JSON.stringify(x)).reverse().join('\n')}catch{}
+ };
+}
+const retryMic='אפשר לנסות שוב או להשתמש במיקרופון של המקלדת.';
+function finishMic(s){
+ if(micSession!==s)return;
+ clearTimeout(s.timer);clearTimeout(s.noInput);
+ for(const name of s.events)s.rec['on'+name]=null;
+ s.phase='closed';
+ traceMic(s,'closed');
  micSession=null;
- if(commit&&session.transcript){
+ let message=s.message;
+ if(s.transcript&&!s.cancelled){
    const input=document.getElementById('txt');
-   const separator=input.value&&!/\s$/.test(input.value)?' ':'';
-   input.value+=separator+session.transcript;
+   input.value+=(input.value&&!/\s$/.test(input.value)?' ':'')+s.transcript;
    autoResize(input);
-   message='התמלול נוסף לטיוטה. אפשר לערוך אותו לפני שליחה.';
+   message=message?'נשמר תמלול חלקי. '+message:'התמלול נוסף לטיוטה. אפשר לערוך אותו לפני שליחה.';
  }
- micStatus(message);
+ micStatus(message||'לא התקבל תמלול. '+retryMic);
+}
+function abortMic(s,message,cancelled=false){
+ if(micSession!==s||s.phase==='aborting')return;
+ s.phase='aborting';s.message=message;s.cancelled=cancelled;
+ clearTimeout(s.timer);
+ traceMic(s,'abort');
+ micStatus(message||'מבטל…',false,true);
+ s.timer=setTimeout(()=>{traceMic(s,'missing-end');finishMic(s)},1500);
+ try{s.rec.abort()}catch{finishMic(s)}
 }
 function cancelMic(){
- const session=micSession;
- if(!session){micStatus();return;}
- finishMic(session);
- try{session.rec?.abort();}catch{}
+ if(micSession){micSession.cancelled=true;abortMic(micSession,'ההכתבה בוטלה.',true)}
+ else micStatus();
 }
-function stopMic(){
- const session=micSession;
- if(!session||session.stopping)return;
- if(!session.rec){finishMic(session,false,'ההכתבה בוטלה.');return;}
- session.stopping=true;
- clearTimeout(session.timer);
+function stopMic(natural=false){
+ const s=micSession;
+ if(!s||s.stopping||s.phase==='aborting')return;
+ s.stopping=true;
+ clearTimeout(s.timer);
  micStatus('מסיים תמלול…',true,true);
- session.timer=setTimeout(()=>{
-   finishMic(session,true,'לא התקבל תמלול. אפשר לנסות שוב או להשתמש במיקרופון של המקלדת.');
-   try{session.rec.abort();}catch{}
- },3500);
- try{session.rec.stop();}catch{finishMic(session,true,'לא התקבל תמלול. אפשר לנסות שוב.');try{session.rec.abort();}catch{}}
+ s.timer=setTimeout(()=>abortMic(s,'התמלול לא הסתיים. '+retryMic),4000);
+ if(s.phase==='starting'){
+   abortMic(s,'ההכתבה בוטלה.',true);
+   return;
+ }
+ s.phase='finishing';
+ traceMic(s,natural?'await-end':'stop');
+ if(natural)return;
+ try{s.rec.stop()}catch{abortMic(s,'לא ניתן לסיים את ההכתבה. '+retryMic)}
 }
 function toggleMic(){
- if(micSession){if(micSession.stopping)cancelMic();else stopMic();return;}
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){keyboardDictation(true);return;}
- const session={rec:null,transcript:'',timer:null,stopping:false};
- micSession=session;
- const fail=(message)=>{
-   if(micSession!==session)return;
-   finishMic(session,true,message);
-   try{session.rec?.abort()}catch{}
- };
+ if(micSession){stopMic();return}
+ if(!Recognition){keyboardDictation(true);return}
+ const s=micSession={number:++micNumber,id:crypto.randomUUID?.()||Date.now()+'-'+micNumber,
+   phase:'starting',audio:'unknown',events:[],local:localHebrew,transcript:'',message:''};
+ traceMic(s,'request');
+ function on(name,fn){
+   s.events.push(name);
+   s.rec['on'+name]=e=>{
+     if(s.phase==='failed'&&name!=='end'&&name!=='audioend')return;
+     if(micSession!==s)return;
+     if(name==='audiostart')s.audio='active';
+     if(name==='audioend')s.audio='ended';
+     traceMic(s,name,name==='error'?e.error:'');
+     if(name==='end'||s.phase!=='aborting')fn?.(e);
+   };
+ }
+ function listening(){
+   if(s.phase!=='starting')return;
+   s.phase='listening';
+   clearTimeout(s.timer);
+   s.timer=setTimeout(stopMic,60000);
+   s.noInput=setTimeout(()=>{
+     if(micSession===s&&!s.stopping&&!s.transcript&&!s.speech)stopMic();
+   },12000);
+ }
  try{
-   const rec=new SR();
-   session.rec=rec;
+   const rec=s.rec=new Recognition();
    rec.lang='he-IL';rec.interimResults=true;rec.continuous=false;
-   // Start synchronously in the tap handler to preserve mobile user activation.
-   rec.onstart=()=>{
-     if(micSession!==session)return;
-     clearTimeout(session.timer);
-     session.timer=setTimeout(()=>stopMic(),60000);
-     micStatus('מקשיב… הקש שוב לסיום',true);
-   };
-   rec.onresult=e=>{
-     if(micSession!==session)return;
-     session.transcript=Array.from(e.results,x=>x[0].transcript).join(' ').trim();
-     if(!session.stopping)micStatus(session.transcript||'מקשיב…',true);
-   };
-   rec.onend=()=>finishMic(session,true,session.transcript?'':'לא התקבל תמלול. אפשר לנסות שוב.');
-   rec.onerror=e=>fail(e.error==='not-allowed'?'יש לאפשר גישה למיקרופון בהגדרות הדפדפן.':'התמלול הופסק. אפשר לנסות שוב או להשתמש במקלדת.');
-   micStatus('מפעיל מיקרופון…',true);
-   session.timer=setTimeout(()=>fail('המיקרופון לא הגיב. אפשר לנסות שוב.'),8000);
+   if(s.local)rec.processLocally=true;
+   on('start',()=>{if(s.phase==='starting')micStatus('ממתין לשמע…')});
+   on('audiostart',()=>{
+     listening();
+     if(!s.stopping&&!s.transcript)micStatus('מקשיב… הקש שוב לסיום',true);
+   });
+   on('speechstart',()=>{s.speech=true;listening();if(!s.stopping&&!s.transcript)micStatus('מזהה דיבור…',true)});
+   on('soundstart');on('soundend');
+   on('speechend',()=>{listening();stopMic(true)});
+   on('audioend',()=>{listening();stopMic(true)});
+   on('nomatch',()=>{s.message='הדיבור לא זוהה. '+retryMic;listening();stopMic(true)});
+   on('result',e=>{
+     listening();
+     const rows=Array.from(e.results);
+     const value=rows.map(r=>r[0].transcript.trim()).filter(Boolean).join(' ');
+     const final=rows.length>0&&rows.every(r=>r.isFinal);
+     traceMic(s,final?'final':'interim');
+     if(value)s.transcript=value;
+     if(!s.stopping)micStatus(s.transcript||'מקשיב…',true);
+     if(final)stopMic(true);
+   });
+   on('error',e=>{
+     const reasons={
+       'not-allowed':'יש לאפשר גישה למיקרופון בהגדרות הדפדפן.',
+       'service-not-allowed':'שירות ההכתבה חסום בדפדפן.',
+       'audio-capture':'המיקרופון אינו זמין.',
+       'no-speech':'לא זוהה דיבור.',
+       'network':'שגיאת רשת בתמלול. בדקו את החיבור.',
+       'language-not-supported':'עברית אינה זמינה במנוע הנוכחי.'
+     };
+     if(s.local&&e.error==='language-not-supported')localHebrew=false;
+     s.message=(reasons[e.error]||'התמלול הופסק.')+' '+retryMic;
+     s.phase='failed';s.stopping=true;
+     micStatus(s.message,false,true);
+     clearTimeout(s.timer);
+     s.timer=setTimeout(()=>abortMic(s,s.message),1200);
+   });
+   on('end',()=>finishMic(s));
+   micStatus('מפעיל מיקרופון…',false,true);
+   s.timer=setTimeout(()=>abortMic(s,'לא התקבל שמע. '+retryMic),8000);
    rec.start();
- }catch{fail('לא ניתן להפעיל הקלטה. אפשר לנסות שוב או להשתמש במקלדת.')}
+ }catch(e){
+   traceMic(s,'start-failed',e.name);
+   if(s.local)localHebrew=false;
+   s.message='לא ניתן להפעיל הקלטה. '+retryMic;
+   finishMic(s);
+ }
 }
+function suspendMic(){
+ if(micSession)abortMic(micSession,'ההכתבה הופסקה במעבר לרקע. '+retryMic);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendMic()});
+window.addEventListener('pagehide',suspendMic);
 </script>
 <script>
 if ('serviceWorker' in navigator) {
