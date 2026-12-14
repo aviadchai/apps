@@ -2016,7 +2016,7 @@ function localShoppingCommand(input) {
     ['ממתקים וחטיפים',/שוקולד|ביסלי|במבה|חטיף|סוכריות|קרקר|עוגיות/],
     ['שימורים ויבשים',/אורז|פסטה|קמח|סוכר|מלח|שמן|קוסקוס|שימור|טחינה|חומוס|קטשופ|דגני בוקר/]
   ];
-  const raw=payload.replace(/\s+וגם\s+/g,',').split(/[,;]+/).flatMap(fragment=>{
+  const raw=payload.replace(/\s+וגם\s+/g,',').split(/;|(?<!\d),|,(?!\d)/).flatMap(fragment=>{
     const words=fragment.trim().split(/\s+/);
     const chunks=[];
     let part=[];
