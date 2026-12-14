@@ -2691,7 +2691,7 @@ function undoSwipeDelete(){
  function finish(e){
    if(!gesture||e.pointerId!==gesture.id)return;
    const {row,dx:moveX,x,active,full}=gesture;
-   const dx=e.type==='pointerup'&&Number.isFinite(e.clientX)&&Math.abs(e.clientX-x)>10?e.clientX-x:moveX;
+   const dx=e.type==='pointerup'&&Number.isFinite(e.clientX)?e.clientX-x:moveX;
    gesture=null;
    if(!active)return;
    suppressClickUntil=Date.now()+350;
