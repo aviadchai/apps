@@ -2668,7 +2668,7 @@ function undoSwipeDelete(){
    if(!row||e.target.closest('.swipe-action,.chk,.drag-handle,input,textarea,[contenteditable],button:not(.item-name)'))return;
    for(const open of scroll.querySelectorAll('[data-swipe]'))if(open!==row)delete open.dataset.swipe;
    const width=Math.max(1,row.getBoundingClientRect().width);
-   gesture={row,id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,active:false,width,full:width*.60};
+   gesture={row,id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,active:false,width,full:Math.min(180,width*.48)};
  });
  scroll.addEventListener('pointermove',e=>{
    if(!gesture||e.pointerId!==gesture.id)return;
@@ -2691,7 +2691,7 @@ function undoSwipeDelete(){
  function finish(e){
    if(!gesture||e.pointerId!==gesture.id)return;
    const {row,dx:moveX,x,active,full}=gesture;
-   const dx=e.type==='pointerup'&&Number.isFinite(e.clientX)?e.clientX-x:moveX;
+   const dx=e.type==='pointerup'&&Number.isFinite(e.clientX)&&Math.abs(e.clientX-x)>10?e.clientX-x:moveX;
    gesture=null;
    if(!active)return;
    suppressClickUntil=Date.now()+350;
@@ -2699,7 +2699,7 @@ function undoSwipeDelete(){
    content.style.transition='';
    content.style.transform='';
    delete row.dataset.swipeFull;
-   if(e.type!=='pointerup'||commit||Math.abs(dx)<42)delete row.dataset.swipe;
+   delete row.dataset.swipe;
    if(row.hasPointerCapture(e.pointerId))row.releasePointerCapture(e.pointerId);
    if(commit){if(dx<0)deleteFullSwipe(row.dataset.id);else markSwipeDone(row.dataset.id);}
  }
