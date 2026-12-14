@@ -2701,7 +2701,21 @@ function undoSwipeDelete(){
    delete row.dataset.swipeFull;
    delete row.dataset.swipe;
    if(row.hasPointerCapture(e.pointerId))row.releasePointerCapture(e.pointerId);
-   if(commit){if(dx<0)deleteFullSwipe(row.dataset.id);else markSwipeDone(row.dataset.id);}
+   if(commit){
+     const action=dx<0?'delete':'done',id=row.dataset.id,list=activeList;
+     row.dataset.swipe=action;
+     row.style.pointerEvents='none';
+     content.style.transition='transform 260ms ease-out, opacity 260ms ease-out';
+     content.style.transform='translateX('+ (dx<0?-1:1)*row.getBoundingClientRect().width+'px)';
+     content.style.opacity='0';
+     setTimeout(()=>{
+       if(activeList!==list||!row.isConnected)return;
+       row.style.pointerEvents='';
+       content.style.transition='';content.style.transform='';content.style.opacity='';
+       delete row.dataset.swipe;
+       if(dx<0)deleteFullSwipe(id);else markSwipeDone(id);
+     },280);
+   }
  }
  scroll.addEventListener('pointerup',finish);
  scroll.addEventListener('pointercancel',finish);
