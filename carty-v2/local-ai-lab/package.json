@@ -1,0 +1,8 @@
+{
+ "name":"carty-local-lab",
+ "private":true,
+ "type":"module",
+ "dependencies":{"@huggingface/transformers":"3.8.1"},
+ "devDependencies":{"playwright":"1.66.0"},
+ "scripts":{"test":"node teacher.mjs && node benchmark.mjs e5","ui":"node browser.mjs app qwen"}
+}
