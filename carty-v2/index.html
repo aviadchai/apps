@@ -2240,6 +2240,12 @@ function spellingSuggestion(name){
  }
  return {name,known:false};
 }
+// A spelling confirmation never opens a keyboard or accepts arbitrary text.
+function confirmSpellingSuggestion(guess){
+ const candidate=guess.options?.length>1?guess.options[0]:guess.name;
+ if(!candidate)return null;
+ return window.confirm('האם התכוונת ל: '+candidate+'?')?candidate:null;
+}
 async function resolveCartyItems(cmd,origin){
  if(cmd?.action!=='add')return cmd;
  const out=[],unrecognized=[];
@@ -2259,7 +2265,7 @@ async function resolveCartyItems(cmd,origin){
   }
   let name=guess.name;
   if(guess.suggest){
-    const answer=window.prompt('נכתב ״'+original+'״. '+(guess.options?.length>1?'אפשרויות: '+guess.options.slice(0,4).join(' / '):'האם התכוונת ל־'+guess.name+'?')+' ביטול ידלג על הפריט.',guess.options?.length>1?'':guess.name);
+    const answer=confirmSpellingSuggestion(guess);
     if(!answer?.trim()){unrecognized.push(original);continue;}
     name=answer.trim();
     if(!verifiedCatalogName(name)&&!findLesson(name)&&!Object.hasOwn(spelling,productNorm(name))){unrecognized.push(original);continue;}
