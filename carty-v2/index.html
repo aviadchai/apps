@@ -2217,9 +2217,15 @@ function spellingSuggestion(name){
  }
  return {name,known:false};
 }
+// A spelling confirmation never opens a keyboard or accepts arbitrary text.
+function confirmSpellingSuggestion(guess){
+ const candidate=guess.options?.length>1?guess.options[0]:guess.name;
+ if(!candidate)return null;
+ return window.confirm('האם התכוונת ל: '+candidate+'?')?candidate:null;
+}
 async function resolveCartyItems(cmd,origin){
  if(cmd?.action!=='add')return cmd;
- const out=[];
+ const out=[],unrecognized=[];
  for(const it of cmd.items){
   const original=it.name;
   const lesson=findLesson(original);
@@ -2235,9 +2241,9 @@ async function resolveCartyItems(cmd,origin){
     }
   }
   let name=guess.name;
-  if(guess.suggest){const answer=window.prompt('נכתב ״'+original+'״. '+(guess.options?.length>1?'אפשרויות: '+guess.options.slice(0,4).join(' / '):'האם התכוונת ל־'+guess.name+'?')+' ביטול ישאיר את המקור.',guess.name);
-    name=answer?.trim()||original;
-    if(answer?.trim())learnSpelling(original,name);}
+  if(guess.suggest){const answer=confirmSpellingSuggestion(guess);
+    if(!answer){unrecognized.push(original);continue;}
+    name=answer;learnSpelling(original,name);}
   else if(!guess.known&&it.category==='אחר'&&!/^(?:שואב|אותיות|מגנטים|מכונת|מכשיר|נעלי|מטען|כבל|מחשב|משחק|כיסא|מיטת|ארון)\s/.test(name)){
     const answer=window.prompt('לא זיהיתי את המוצר. איך לשמור אותו?',name);if(answer===null)continue;name=answer.trim();if(!name)continue;learnSpelling(original,name);
   }
@@ -2249,7 +2255,7 @@ async function resolveCartyItems(cmd,origin){
   if(list==='general'&&![...GENERAL_CATS,...personalCats].includes(category))category=await CartyBrain.classify(name,guessGeneralCategory(name));
   out.push({...it,name,category,list});
  }
- return {...cmd,items:out};
+ return {...cmd,items:out,unrecognized,reply:unrecognized.length?'דילגתי על: '+unrecognized.map(esc).join(', ')+'.':cmd.reply};
 }
 async function addRoutedItems(entries,origin,onProgress){
  const here=entries.filter(it=>it.list===origin),other=entries.filter(it=>it.list!==origin);
@@ -2501,7 +2507,7 @@ async function sendMsg() {
       if (res._finish) await finishShoppingList();
     }
 
-    if (cmd.reply && !addedNames.length) addBot(cmd.reply);
+    if (cmd.reply && (!addedNames.length||cmd.unrecognized?.length)) addBot(cmd.reply);
     if (skipped.length) {
       const names = skipped.map(n => `<strong>${esc(n)}</strong>`).join(', ');
       addBot(`המצרכים הבאים נכללו ברשימה המקורית: ${names}`);
