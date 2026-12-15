@@ -1828,6 +1828,10 @@ for(const [i,group] of marketGroups.entries()){
    if(!supermarketCategories.has(key))supermarketCategories.set(key,FOOD_CATS[i]);
  }
 }
+// Curated Hebrew generic product vocabulary and speech/spelling candidates; no external dataset.
+const CATALOG_EXTENSION_HE={"חלב וביצים":"בולגרית|פטה|ריקוטה|מסקרפונה|גרוייר|גאודה|צ׳דר|מנצ׳גו|ברי|קממבר|קשקבל|חלומי|פרמזן|פקורינו|בוראטה|גבינת חלומי|גבינת גאודה|גבינת צ׳דר|גבינת ברי|גבינת קממבר|גבינת קשקבל|גבינת בוראטה|גבינת מסקרפונה|גבינה כחולה|גבינה מלוחה|גבינת שמנת שום שמיר|משקה חלבון|יוגורט חלבון|יוגורט לשתייה|יוגורט טבעי ללא סוכר|יוגורט כבשים|יוגורט עיזים|חלב נטול לקטוז|חלב עיזים|חלב כבשים|רוויון|לבן|קפיר|שמנת צמחית|שמנת להקצפה|קרם פרש|ביצי שליו|ביצי חופש|תחליף ביצה","ירקות ופירות":"אנדיב|ראדיקיו|פקוס|מלפפון פרסי|חסה רומית|גזר סגול|גזר גמדי|תפוח אדמה סגול|סלק צהוב|סלק אדום|כרוב ניצנים|ברוקומיני|ברוקוליני|קולרבי|בוק צ׳וי|עלי חרדל|חמציץ|ארוגולה|שאלוט|בצל שאלוט|בצלצלי פנינה|שורש כורכום|למון גראס|צ׳ילי ירוק|צ׳ילי אדום|פלפל חלפיניו|פלפל הבנרו|פלפל פדרון|פטריות אנוקי|פטריות אויסטר|פטריות שמג׳י|פטריות מורל|פטריות פורצ׳יני|ארטישוק ירושלמי|ערמונים טריים|קיווי זהוב|מנגוסטין|רמבוטן|לונגן|ג׳קפרוט|קרמבולה|תפוז דם|אשכולית אדומה|ענבי מוסקט|נקטרינה לבנה|אפרסק לבן|מלון כתום|מלון ירוק|אבטיח ללא גרעינים|פומלה אדומה","שימורים ויבשים":"אורז סושי|אורז ארבוריו|אורז שחור|אורז אדום|אורז בר|אורז יסמין|אורז בסמטי|אורז עגול|אורז פרסי|אטריות סובה|אטריות אודון|אטריות שעועית|אטריות זכוכית|אטריות ביצים|דפי אורז|דפי לזניה|קנלוני|ריגטוני|פטוצ׳יני|פרפלה|ניוקי|אורזו|פריקי|פריקה|גריסי פנינה|גריסים|כוסמת|דוחן|אמרנט|טף|פול יבש|מש|שעועית אזוקי|עדשים שחורות|עדשים כתומות|עדשים ירוקות|חומץ אורז|חומץ בלסמי|חומץ תפוחים|רוטב דגים|רוטב צדפות|רוטב טריאקי|רוטב סריראצ׳ה|רוטב צ׳ילי מתוק|רוטב ווסטרשייר|ממרח מיסו|מיסו|טופו משי|טופו קשה|טמפה|סייטן|שמרי בירה|קמח חומוס|קמח טף|קמח שקדים|קמח קוקוס|קמח תירס|עמילן תירס|טפיוקה|אבקת אפייה|סודה לשתייה|תמצית וניל|מחית וניל|חלב קוקוס|קרם קוקוס|מחית קארי|גראם מסאלה|ראס אל חנות|בהרט|סומאק|זרעי כוסברה|זרעי חרדל|זרעי פשתן|זרעי צ׳יה|גרעיני דלעת|גרעיני חמנייה|פיסטוקים|פקאן|מקדמיה|קשיו|אגוזי ברזיל|חמאת שקדים|חמאת קשיו|ממרח לוטוס|מחית פיסטוק|עגבניות מיובשות|צלפים|לבבות דקל|ארטישוק משומר|אנשובי|סרדינים|שימורי מקרל|חומוס משומר|שעועית משומרת|ערמונים בוואקום","מאפייה":"בריוש|בייגל אמריקאי|לחם פומפרניקל|לחם שיבולת שועל|לחם חלב|לחם כפרי מחמצת|לחמניות אצבע מלאות|לחמניות באן|באן|לחם נאן|צ׳פאטי|פראטה|פיתה עיראקית|פיתה תימנית|מלאווח|ג׳חנון|קובנה|בראוניז|בלונדיז|עוגיות מקרון|מקרונים|קנלה|אקלר|פחזניות|פרופיטרולים|טארט פירות|טארט שוקולד","בשר ודגים":"סינטה|פילה בקר|פיקניה|שייטל|אונטריב|צלעות בקר|אסאדו|שריר בקר|צלי כתף|צוואר בקר|כבד עוף|לבבות עוף|שוקי עוף|כרעיים עוף|כנפי עוף|חזה הודו|הודו טחון|עגל טחון|כבש טחון|קציצות עוף|קציצות דגים|פורל|ברמונדי|דניס|לברק|בורי|מוסר ים|לוקוס|הליבוט|סול|בקלה|הרינג|מטיאס|טונה טרייה|פילה דניס|פילה לברק|פילה אמנון|סלמון מעושן","מוצרי ניקיון":"מטלית מיקרופייבר|מטליות מיקרופייבר|ספוג הפלא|ספוג כלים|מברשת בקבוקים|מברשת כלים|טבליות למדיח|מלח למדיח|נוזל הברקה|מסיר שומנים|מסיר אבנית|מסיר כתמים|אבקת השריה|ג׳ל כביסה|קפסולות כביסה|דפי כביסה|נוזל רצפות|מנקה חלונות|מנקה תנורים|חומר לפתיחת סתימות|מברשת אסלה|שקיות הקפאה|שקיות סנדוויץ׳|ניילון נצמד|רדיד אלומיניום|נייר אפייה|נייר שעווה|כפפות ניקיון|כפפות לטקס|כפפות ניטריל|מגב רצפה|ראש מגב|ראש מטאטא|יעה","משקאות":"מאצ׳ה|תה מאצ׳ה|תה אולונג|תה יסמין|תה רויבוש|חליטת לואיזה|חליטת קמומיל|חליטת נענע|קפה נטול קפאין|קפה פילטר|פולי אספרסו|קפה טחון|קפה נמס נטול קפאין|קפסולות קפה|משקה שיבולת שועל|משקה שקדים|משקה סויה|מי קוקוס|מי טוניק|סודה בטעם לימון|מיץ רימונים|מיץ אשכוליות|מיץ גזר|מיץ תפוחים טבעי|קומבוצ׳ה","קפואים":"אדממה קפואה|אדממה|דובדבנים קפואים|מנגו קפוא|תותים קפואים|אוכמניות קפואות|פירות יער קפואים|תרד קפוא|במיה קפואה|כרובית קפואה|ברוקולי קפוא|שעועית ירוקה קפואה|בצק פילו|בצק עלים|בצק פריך|בצק פיצה|רביולי קפוא|כיסוני ירקות|גיוזה|דאמפלינג|גלידת סורבה|סורבה|ארטיק קרח","ממתקים וחטיפים":"פרצל|בייגלה מקלות|חטיף אצות|אצות נורי|חטיף עדשים|פריכיות כוסמת|פריכיות תירס|פריכיות אורז מלא|קרקרים מכוסמין|קרקרים שיפון|גריסיני|מרנג|מרשמלו|סוכריות גומי|שוקולד רובי|שוקולד לבן|שוקולד ללא סוכר|שוקולד לאפייה|שבבי שוקולד|נטיפי שוקולד|קרמל מלוח|פופקורן קרמל|חטיף חלבון|כדורי תמרים|פירות מיובשים|משמש מיובש|שזיפים מיובשים|בננה מיובשת|תמר מג׳הול"};
+for(const [cat,group] of Object.entries(CATALOG_EXTENSION_HE))for(const name of group.split('|'))supermarketCategories.set(productNorm(name),cat);
+for(const name of "מסנן אוויר|מטהר אוויר|מכשיר אדים|מסיר לחות|מאוורר תקרה|מאוורר עמוד|מפזר חום|רדיאטור חשמלי|מגהץ אדים|קרש גיהוץ|מכונת קפה|מקציף חלב|מטחנת קפה|מכשיר להכנת סודה|טוסטר לחיצה|טוסטר קופץ|גריל חשמלי|בלנדר מוט|מעבד מזון|סיר טיגון באוויר|אייר פרייר|שואב שוטף|שואב אבק לרכב|פילטר לשואב|שקיות לשואב|מכונת תספורת|מכונת גילוח|מייבש שיער|מחליק שיער|מסלסל שיער|מברשת שיניים חשמלית|ראש למברשת שיניים|משקל מטבח|משקל אמבטיה|מדחום דיגיטלי|מתאם usb|מפצל usb|רכזת usb|דיסק קשיח|כונן חיצוני|כונן ssd|כרטיס זיכרון|קורא כרטיסים|כבל טעינה|כבל רשת|נתב אלחוטי|מאריך טווח|מסך מגע|משטח לעכבר|עכבר אלחוטי|מקלדת מכנית|מעמד למחשב|מעמד לטלפון|מגן מסך|כיסוי לטלפון|אוזניות אלחוטיות|רמקול נייד|מיקרופון אלחוטי|מצלמת רשת|חצובה|שלט אוניברסלי|שקע חכם|נורה חכמה|שעון חכם|צמיד כושר|משחק זיכרון|משחק מגנטים|אריחים מגנטיים|קוביות מגנטיות|מסילת רכבת|בובות אצבע|בית בובות|מטבח משחק|כלי מטבח לילדים|בצק משחק|פלסטלינה|חול קינטי|ערכה מדעית|ערכת יצירה|ערכת חרוזים|מדבקות קיר|ספר צביעה|חוברת פעילות|כדור קופץ|חישוק|חבל קפיצה|קורקינט|אופני איזון|קסדת ילדים|מגיני ברכיים|משקפת|זכוכית מגדלת|קופסת אוכל|בקבוק שתייה|קופסת אחסון|סל כביסה|סל צעצועים|מגירת אחסון|ארגז כלים|מפתח אלן|מפתח ראצ׳ט|מטר מדידה|פלס|נייר שיוף|דבק חם|אקדח דבק|מסקינג טייפ|איזולירבנד|אזיקונים|דיבל|דיבלים|מקדחים|ברז מטבח|ראש מקלחת|וילון אמבטיה|שטיח אמבטיה|מתלה מגבות|סבון מוצק|קרם לחות|קרם ידיים|מסיר איפור|מברשת שיער|מסרק|פינצטה|קוצץ ציפורניים|פצירה|סכין גילוח|חוט דנטלי|מי פה|דאודורנט|תחבושות|פלסטרים|תיק גב|מזוודה|תיק רחצה|צידנית רכה|מזרן מתנפח|משאבת אוויר|כיסא מתקפל|שולחן מתקפל|פנס ראש|סוללת גיבוי|מחצלת|מטרייה|מעיל גשם|כפפות חורף|צעיף|כובע מצחייה|חגורה|נעלי ריצה|נעלי הליכה|סנדלים|כפכפים|מגפיים|בגד ים|משקפי שחייה|מצופי ידיים|כדור פיזיו|גליל עיסוי|גומיית התנגדות|רצועות אימון|משקולת קטלבל|מנעול אופניים|משאבת אופניים|פנימית לאופניים|ערכת פנצ׳ר|תושבת טלפון לרכב|מטלית לרכב|שטיחי רכב|כבל התנעה|קומפרסור לרכב|מד לחץ אוויר|נוזל שמשות|מגב אחורי|מסנן מזגן".split('|')){const target=name.includes(' ')?KNOWN_GENERAL_PHRASES:KNOWN_GENERAL_ITEMS;if(!target.includes(name))target.push(name);}
 const spellingHints=new Map();
 for(const line of `חומוס:חומס,חומוסס,חומוז,חומוש,חומוסע,חומסו,חומוסו,חו מוס,חומ וס,חומוסה,חומום,חממוס,חומוסל,חומוססס
 טחינה:תחינה,טחינא,טחינהה,טיחנה,טחינע
@@ -1870,6 +1874,7 @@ for(const line of `חומוס:חומס,חומוסס,חומוז,חומוש,חומ
  const [target,forms]=line.split(':');
  for(const form of forms.split(','))spellingHints.set(productNorm(form),target);
 }
+for(const [target,forms] of Object.entries({"בולגרית":"בולגריט,בולגריד,בולגריתת,בולגריץ,בולגארית,בולגירת","גבינה בולגרית":"גבינה בולגריט,גבינה בולגארית,גבינה בולגריד,גבינא בולגרית","קוטג׳":"קוטש,קוטג׳ג,קוטאז,קוטג׳ה,קוטאג,קוטא׳ג","פטה":"פתה,פטא,פטהה,פטת","ריקוטה":"ריקוטא,ריקותה,ריקותה,ריקוטע","מוצרלה":"מוצראלה,מוצארלה,מוצרלהה,מוצלה,מוצארלע","מסקרפונה":"מסקרפונא,מסקארפונה,מסקרפונהה,מסכרפונה","חלומי":"חלומיּ,חלומיִ,חלומיי,חלומיא","בוראטה":"בורטה,בוראתה,בוראטא,בוראטהה","גאודה":"גאודא,גודהה,גאודהה","קשקבל":"קשקוואל,קשקואל,קשקבאל,קשקבלל","פרמזן":"פרמזאן,פרמזנ,פרמזןן,פרמזון","ברוקולי":"ברוקלי,ברוקוליי,ברוקוליא,ברוקוליּ","כרובית":"קרובית,כרוביט,כרוביד,כרוביית","קולורבי":"קולרביי,קולורביי,קולורביא","עגבניות שרי":"עגבניות שריי,אגבניות שרי,עגבניות שריא,עגבנייות שרי","מלפפון":"מלפפוןן,מלפפונ,מלפפום,מלפפוון","אפרסמון":"אפרסמונ,אפרסמוןן,אפרסמום,אפרסמאון","קלמנטינה":"קלמנטינא,קלמנטינהה,קלמנטינע,קלמנטיתה","קישואים":"קישואימ,קישואיים,קישויים,קישואם","בטטה":"בתתה,בטטא,בטטהה,בתטא","אטריות":"איטריות,אטריותת,אטרייות,אטריוט","קינואה":"קינוע,קינואהה,קינוא,קינואָה","בורגול":"בורגולל,בורגולע,בורגולו,בורגולא","טחינה":"טכינה,טחינהא,תחינהה,טחינאה","מיונז":"מיונאזז,מייונז,מיונזז,מאיונז","קטשופ":"קאטשופ,קטשופפ,קטשופף,קצ׳ופ","שוקולד":"שוקולאד,שוקולדד,שוקולאדה,שוקולאט","קוסקוס":"קוסכוס,קוסקוסס,קוסקוסו","פריכיות":"פריקיות,פריחיות,פריכייות,פריכיוט","קרקרים":"קרקרימ,קרקריםם,קראקרים","שניצל":"שניטצל,שניצלר,שניצאלל,שניצעל","פרגית":"פרגיט,פרגיית,פרגיד,פרגיתת","סלמון":"סאלמון,סלמונ,סלמוןן,סלמום","אמנון":"אמנונ,אמנוןן,אמנום","טונה":"תונהה,טונא,טונהה,טונע","נייר אפייה":"ניר אפיה,נייר אפייא,ניר אפייא,נייר עפייה","נוזל כלים":"נוזל קלימ,נוזל קלים,נוזל כלימ","מדיח כלים":"מדיח קלימ,מדיך כלים,מדיח כלימ","מכונת כביסה":"מכונת קביסה,מכונה כביסא,מכונת כביסא,מכונת כיביסה","מייבש כביסה":"מיבש כביסא,מייבש קביסה,מייבש כביסא","שואב אבק":"שואב אבקק,שועב אבק,שואב אבכ,שואב אבג","אוזניות":"אוזניוט,אוזנייות,אוזניאות,אוזניותת","מיקרוגל":"מיקרוגאל,מיקרוגלל,מיקרוגלְ,מיקרוגול","אלקטרוניקה":"אלקטרוניקא,אלקטורניקה,אלקטרוניקהה","מגנטים":"מגנתים,מגנטימ,מגנטייםם,מגנטיםם","פלסטלינה":"פלסטלינא,פלסטלינהה,פלסטלינע,פלסטלינההה","פאזל":"פזאל,פאזאל,פאזלל","קורקינט":"קורקינאת,קורקינטט,קורקינת,קורכינט"}))for(const form of forms.split(',')){const key=productNorm(form);if(key!==productNorm(target)&&!supermarketCategories.has(key)&&!spellingHints.has(key))spellingHints.set(key,target);}
 const productKeys=new Set([...KNOWN_GENERAL_ITEMS,...KNOWN_GENERAL_PHRASES,...KNOWN_FOOD_ITEMS,...KNOWN_FOOD_PHRASES,...CartyBrain.examples,'אותיות עם מגנט לילדים','אותיות מגנט לילדים'].map(productNorm));
 const splitKeys=new Set([...productKeys,...supermarketCategories.keys(),...spellingHints.keys()]);
 const singleKeys=new Set([...splitKeys].filter(x=>!x.includes(' ')));
@@ -1891,46 +1896,49 @@ function typoOne(a,b){
 function splitKnownProducts(fragment) {
   const words=String(fragment).trim().split(/\s+/).filter(Boolean);
   if(words.length<2)return words;
-  const products=splitKeys;
   const brands=new Set(CATALOG_BRANDS.map(productNorm));
-  const oneWord=singleProducts;
-  const result=[];let pending=[],hits=0,last='none';
+  const result=[];let pending=[],unknown=[],last='none';
+  const quantityWord=w=>Object.hasOwn(HEBREW_QUANTITIES,w)||/^\d+(?:[.,]\d+)?$/.test(w);
+  const units=/^(?:קופסאות?|חבילות?|שקיות?|בקבוקים?|יחידות?|קילו|ק"ג|גרם|ליטר|מארזים?|פחיות?)$/;
   function classify(start){
+    if(start>=words.length)return {type:'end',n:0,original:''};
+    const w=words[start];
+    // A number + packaging unit is a prefix only when a known item follows.
+    if(quantityWord(w)){
+      const n=units.test(words[start+1]||'')?2:1;
+      if(classifyProduct(start+n))return {type:'quantity',n,original:words.slice(start,start+n).join(' ')};
+    }
+    const p=classifyProduct(start);if(p)return p;
+    if(/^\d+(?:[.,]\d+)?%$/.test(w)||(/^\d+(?:[.,]\d+)?$/.test(w)&&/^(?:אחוז|אחוזים)$/.test(words[start+1]||'')))return {type:'descriptor',n:w.endsWith('%')?1:2,original:words.slice(start,start+(w.endsWith('%')?1:2)).join(' ')};
+    if(quantityWord(w)||CATALOG_DESCRIPTORS.has(productNorm(w))||units.test(w))return {type:'descriptor',n:1,original:w};
+    if(brands.has(productNorm(w)))return {type:'brand',n:1,original:w};
+    const value=productNorm(w);
+    if(value.length>=5){
+      const near=singleProducts.filter(x=>Math.abs(x.length-value.length)<=1&&typoOne(x,value));
+      if(near.length===1)return {type:'product',n:1,original:w};
+    }
+    return {type:'unknown',n:1,original:w};
+  }
+  function classifyProduct(start){
+    if(start>=words.length)return null;
     for(let n=Math.min(maxPhrase,words.length-start);n>=1;n--){
       const original=words.slice(start,start+n).join(' ');
-      const value=productNorm(original);
-      const unprefixed=productNorm(original.replace(/^ו(?=[\u05d0-\u05ea]{3,})/,''));
-      if(products.has(value)||products.has(unprefixed))return {type:'product',n,original};
-      if(brands.has(value)||brands.has(unprefixed))return {type:'brand',n,original};
-      if(n===1&&CATALOG_DESCRIPTORS.has(value))return {type:'descriptor',n,original};
+      const value=productNorm(original),unprefixed=productNorm(original.replace(/^ו(?=[\u05d0-\u05ea]{3,})/,''));
+      if(splitKeys.has(value)||splitKeys.has(unprefixed))return {type:'product',n,original:splitKeys.has(value)?original:original.slice(1)};
     }
-    const value=productNorm(words[start]);
-    if(value.length>=5){
-      const near=oneWord.filter(x=>Math.abs(x.length-value.length)<=1&&typoOne(x,value));
-      if(near.length===1)return {type:'product',n:1,original:words[start]};
-    }
-    return {type:'unknown',n:1,original:words[start]};
+    return null;
   }
+  function flushUnknown(){if(unknown.length){result.push(unknown.join(' '));unknown=[];}}
   for(let i=0;i<words.length;){
     const t=classify(i);i+=t.n;
-    if(t.type==='product'){
-      result.push([...pending,t.original].join(' '));
-      pending=[];hits++;last='product';
-    }else if(t.type==='brand'){
-      if(result.length && last==='product')result[result.length-1]+=' '+t.original;
-      else pending.push(t.original);
-      last='brand';
-    }else{
-      if(result.length)result[result.length-1]+=' '+t.original;
-      else pending.push(t.original);
-      last=t.type;
-    }
+    if(t.type==='product'){flushUnknown();result.push([...pending,t.original].join(' '));pending=[];last='product';}
+    else if(t.type==='quantity'){flushUnknown();if(pending.length)result.push(pending.join(' '));pending=[t.original];last='quantity';}
+    else if(t.type==='unknown'){if(pending.length){unknown.push(...pending);pending=[];}unknown.push(t.original);last='unknown';}
+    else if(last==='unknown'){unknown.push(t.original);}
+    else if(result.length&&last!=='quantity'){result[result.length-1]+=' '+t.original;last='descriptor';}
+    else pending.push(t.original);
   }
-  if(pending.length){
-    if(result.length)result[result.length-1]+=' '+pending.join(' ');
-    else return [fragment.trim()];
-  }
-  return hits?result:[fragment.trim()];
+  flushUnknown();if(pending.length)result.push(pending.join(' '));return result;
 }
 
 // Parse common iPhone dictation output that joins adjacent Hebrew words together.
@@ -2016,7 +2024,7 @@ function localShoppingCommand(input) {
     ['ממתקים וחטיפים',/שוקולד|ביסלי|במבה|חטיף|סוכריות|קרקר|עוגיות/],
     ['שימורים ויבשים',/אורז|פסטה|קמח|סוכר|מלח|שמן|קוסקוס|שימור|טחינה|חומוס|קטשופ|דגני בוקר/]
   ];
-  const raw=payload.replace(/\s+וגם\s+/g,',').split(/[,;]+/).flatMap(fragment=>{
+  const raw=payload.replace(/\s+וגם\s+/g,',').split(/(?<!\d),+|,+(?!\d)|;+/).flatMap(fragment=>{
     const words=fragment.trim().split(/\s+/);
     const chunks=[];
     let part=[];
@@ -2044,8 +2052,10 @@ function localShoppingCommand(input) {
   }
   const parsed=parts.map(part=>{
     let name=part.trim(),qty=null;
-    let q=name.match(/^(\d+(?:[.,]\d+)?)\s*(קילו|ק"ג|גרם|יחידות?|בקבוקים?)?\s+(.+)$/);
-    if(q){qty=q[1]+(q[2]?' '+q[2]:'');name=q[3].trim();}
+    const verbal=name.match(/^(\S+)\s+(קופסאות?|חבילות?|שקיות?|בקבוקים?|יחידות?|מארזים?|פחיות?|קילו|גרם|ליטר)\s+(.+)$/);
+    if(verbal&&HEBREW_QUANTITIES[verbal[1]]){qty=String(HEBREW_QUANTITIES[verbal[1]])+' '+verbal[2];name=verbal[3];}
+    let q=name.match(/^(\d+(?:[.,]\d+)?)\s*(קילו|ק"ג|גרם|יחידות?|בקבוקים?|קופסאות?|חבילות?|שקיות?|מארזים?|פחיות?|ליטר)?\s+(.+)$/);
+    if(!qty&&q){qty=q[1]+(q[2]?' '+q[2]:'');name=q[3].trim();}
     else {
       q=name.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)$/);
       if(q){name=q[1].trim();qty=q[2];}
@@ -2065,7 +2075,7 @@ function localShoppingCommand(input) {
         name=tokens.join(' ');
       }
     }
-    name=name.replace(/^(?:את|ה)\s+(?=[א-ת])/,'').trim();
+    name=name.replace(/^(?:את|ה)\s+(?=[א-ת])/,'').trim().replace(/^(בולגרית|פטה)(?=\s|$)/,'גבינה $1');
     const cat=activeList==='general'?null:(/^שוקולד(?:\s|$)/.test(name)?['ממתקים וחטיפים']:categories.find(([_,rx])=>rx.test(name)));
     const category=activeList==='general'?guessGeneralCategory(name):(cat?cat[0]:'אחר');
     return {name,qty,category,note:null};
@@ -2195,6 +2205,19 @@ window.addEventListener('storage',e=>{if(e.key===TEACH_KEY)try{initLessons()}cat
 
 function learnSpelling(from,to){const key=productNorm(from);if(!key)return;spelling[key]=to;try{vault.setItem(SPELL_KEY,JSON.stringify(spelling))}catch{}}
 function editDistance(a,b){const d=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));for(let i=0;i<=a.length;i++)d[i][0]=i;for(let j=0;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[a.length][b.length]}
+function verifiedCatalogName(name){
+ const n=productNorm(name);
+ if(productKeys.has(n)||supermarketCategories.has(n))return true;
+ // Only recognized product + bounded attributes; a category guess is not proof.
+ const words=n.split(' ');
+ for(let i=words.length-1;i>=1;i--){
+   const head=words.slice(0,i).join(' '),tail=words.slice(i).join(' ');
+   if(!productKeys.has(head)&&!supermarketCategories.has(head))continue;
+   if(/^\d+(?:[.,]\d+)?(?:%| אחוז(?:ים)?)(?: שומן)?$/.test(tail))return true;
+   if(words.slice(i).every(w=>CATALOG_DESCRIPTORS.has(w)||CATALOG_BRANDS.some(b=>productNorm(b)===w)))return true;
+ }
+ return false;
+}
 function spellingSuggestion(name){
  const n=productNorm(name);
  if(Object.hasOwn(spelling,n))return {name:spelling[n],known:true};
@@ -2202,7 +2225,7 @@ function spellingSuggestion(name){
  if(n!=='ציפס'&&(supermarketCategories.has(n)||productKeys.has(n)))return {name,known:true};
  const catalog=[...new Set([...KNOWN_FOOD_ITEMS,...KNOWN_FOOD_PHRASES,...Object.values(EXTRA_FOOD).flatMap(v=>v.split('|')),...KNOWN_GENERAL_ITEMS,...KNOWN_GENERAL_PHRASES,...CartyBrain.examples,'אותיות עם מגנט לילדים','אותיות מגנט לילדים'])];
  if(n==='ציפס')return {name:'צ׳יפס',known:true};
- if(catalog.some(p=>productNorm(p)===n)||foodCategory(name))return {name,known:true};
+ if(catalog.some(p=>productNorm(p)===n)||verifiedCatalogName(name))return {name,known:true};
  if(n==='ציפר'||n==='ציפש')return {name:'צ׳יפס',suggest:true};
  if(n.length>=4&&n.length<=70){
  const limit=n.length>=7?2:1;
@@ -2219,7 +2242,7 @@ function spellingSuggestion(name){
 }
 async function resolveCartyItems(cmd,origin){
  if(cmd?.action!=='add')return cmd;
- const out=[];
+ const out=[],unrecognized=[];
  for(const it of cmd.items){
   const original=it.name;
   const lesson=findLesson(original);
@@ -2235,12 +2258,13 @@ async function resolveCartyItems(cmd,origin){
     }
   }
   let name=guess.name;
-  if(guess.suggest){const answer=window.prompt('נכתב ״'+original+'״. '+(guess.options?.length>1?'אפשרויות: '+guess.options.slice(0,4).join(' / '):'האם התכוונת ל־'+guess.name+'?')+' ביטול ישאיר את המקור.',guess.name);
-    name=answer?.trim()||original;
-    if(answer?.trim())learnSpelling(original,name);}
-  else if(!guess.known&&it.category==='אחר'&&!/^(?:שואב|אותיות|מגנטים|מכונת|מכשיר|נעלי|מטען|כבל|מחשב|משחק|כיסא|מיטת|ארון)\s/.test(name)){
-    const answer=window.prompt('לא זיהיתי את המוצר. איך לשמור אותו?',name);if(answer===null)continue;name=answer.trim();if(!name)continue;learnSpelling(original,name);
-  }
+  if(guess.suggest){
+    const answer=window.prompt('נכתב ״'+original+'״. '+(guess.options?.length>1?'אפשרויות: '+guess.options.slice(0,4).join(' / '):'האם התכוונת ל־'+guess.name+'?')+' ביטול ידלג על הפריט.',guess.options?.length>1?'':guess.name);
+    if(!answer?.trim()){unrecognized.push(original);continue;}
+    name=answer.trim();
+    if(!verifiedCatalogName(name)&&!findLesson(name)&&!Object.hasOwn(spelling,productNorm(name))){unrecognized.push(original);continue;}
+    learnSpelling(original,name);
+  }else if(!guess.known){unrecognized.push(original);continue;}
   const fc=foodCategory(name);
   let list=fc&&!Number.isFinite(it.budget)?'food':origin;
   let category=fc&&list==='food'?fc:it.category;
@@ -2249,7 +2273,7 @@ async function resolveCartyItems(cmd,origin){
   if(list==='general'&&![...GENERAL_CATS,...personalCats].includes(category))category=await CartyBrain.classify(name,guessGeneralCategory(name));
   out.push({...it,name,category,list});
  }
- return {...cmd,items:out};
+ return {...cmd,items:out,unrecognized,reply:unrecognized.length?'לא זיהיתי ולכן לא הוספתי: '+unrecognized.map(esc).join(', ')+'. אפשר ללמד אותי מוצר חדש דרך ההגדרות.':cmd.reply};
 }
 async function addRoutedItems(entries,origin,onProgress){
  const here=entries.filter(it=>it.list===origin),other=entries.filter(it=>it.list!==origin);
@@ -2501,7 +2525,7 @@ async function sendMsg() {
       if (res._finish) await finishShoppingList();
     }
 
-    if (cmd.reply && !addedNames.length) addBot(cmd.reply);
+    if (cmd.reply && (!addedNames.length||cmd.unrecognized?.length)) addBot(cmd.reply);
     if (skipped.length) {
       const names = skipped.map(n => `<strong>${esc(n)}</strong>`).join(', ');
       addBot(`המצרכים הבאים נכללו ברשימה המקורית: ${names}`);
