@@ -2049,9 +2049,9 @@ function localShoppingCommand(input) {
     let part=[];
     for(let i=0;i<words.length;){
       let word=words[i];
-      const bare=word.slice(1);
+      const bare=word.slice(1).replace(/^[־–-](?=\d)/,'');
       if(part.length&&word.startsWith('ו')&&!singleKeys.has(productNorm(word))&&
-        (singleKeys.has(productNorm(bare))||Object.hasOwn(HEBREW_QUANTITIES,bare)||/^\d+$/.test(bare))){
+        (singleKeys.has(productNorm(bare))||Object.hasOwn(HEBREW_QUANTITIES,bare)||/^\d+(?:[.,]\d+)?$/.test(bare))){
         chunks.push(part.join(' '));part=[];words[i]=bare;
       }
       let take=Math.min(maxPhrase,words.length-i);
@@ -2385,7 +2385,16 @@ function parseLocalPriceEdit(msg, rows){
 }
 
 // All grocery and general-list commands run locally. No paid AI API calls.
+function hasNegatedAdd(text){
+ return /(?:^|[\s,;])(?:ו[ \t]*[־–-]?[ \t]*)?(?:אל|לא)[ \t]+(?:תוסי(?:ף|פי|פו)|להוסיף|תכניס(?:י|ו)?|להכניס|תרש(?:ום|מי|מו)|לרשום|תקנ(?:ה|י|ו)|לקנות|תביא(?:י|ו)?|להביא)(?=$|[\s,;.!?؟])/.test(text);
+}
+function negatedAddReply(){
+ pendingPriceEdit=null;
+ lastLocalItem=null;
+ return {action:'chat',reply:'זיהיתי בקשה שלא להוסיף פריט. לא שיניתי את הרשימה.'};
+}
 async function processShoppingCommand(userMsg) {
+  if(hasNegatedAdd(userMsg))return negatedAddReply();
   const commandAdd=/^(?:תוסיף|תוסיפי|הוסף|הוסיפי|תכניס|תכניסי)\s/;
   const commandUpdate=/^(?:עדכן|תעדכן|תעדכני|שנה|תשנה|תשני)\s/;
   const parts=userMsg.trim().split(/(?:[,;]\s*|\s+)(?:ו\s*)?(?=(?:תוסיף|תוסיפי|הוסף|הוסיפי|תכניס|תכניסי|עדכן|תעדכן|תעדכני|שנה|תשנה|תשני)\s)/);
@@ -2561,6 +2570,7 @@ localButton.onclick=async()=>{
  finally{localButton.disabled=false}
 }
 async function hybridCommand(text,origin){
+ if(hasNegatedAdd(text))return negatedAddReply();
  const fallback=()=>({action:'chat',reply:'לא בוצע שינוי. נסו לכתוב שמות מוצרים וכמויות בלבד.'})
  const previous=lastLocalItem
  lastLocalItem=null
