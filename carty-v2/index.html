@@ -2311,7 +2311,7 @@ async function addRoutedItems(entries,origin,onProgress){
   const key='carty-local-v2:list:'+target;
   let stored=readList(target).rows;
   if(!Array.isArray(stored))throw Error('לא ניתן לקרוא את הרשימה השנייה');
-  for(const it of other){const ex=stored.find(i=>productNorm(i.name)===productNorm(it.name));if(ex){ex.done=false;ex.missing=false;ex.category=it.category;if(it.qty)ex.qty=it.qty;if(Number.isFinite(it.budget))ex.budget=it.budget;}else stored.push({id:crypto.randomUUID(),name:it.name,qty:it.qty||null,category:it.category,note:it.note||null,budget:Number.isFinite(it.budget)?it.budget:null,done:false});}
+  for(const it of other){const ex=stored.find(i=>productNorm(i.name)===productNorm(it.name));if(ex){ex.done=false;ex.missing=false;ex.category=it.category;if(it.qty)ex.qty=it.qty;ex.note=mergeVagueShoppingNote(ex.note,it.note);if(Number.isFinite(it.budget))ex.budget=it.budget;}else stored.push({id:crypto.randomUUID(),name:it.name,qty:it.qty||null,category:it.category,note:it.note||null,budget:Number.isFinite(it.budget)?it.budget:null,done:false});}
   vault.setItem(key,JSON.stringify(stored));listsByType[target]=stored;
   result.routed=other.map(it=>it.name);
   if(!here.length){switchList(target);return {...result,switched:true};}
@@ -2398,8 +2398,41 @@ function negatedAddReply(){
  lastLocalItem=null;
  return {action:'chat',reply:'זיהיתי בקשה שלא להוסיף פריט. לא שיניתי את הרשימה.'};
 }
+// Vague quantities belong in the note, never in the product name or an extra row.
+// Only accept a bounded, recognized product phrase; questions and complex clauses stay on the normal path.
+function vagueNoteCommand(input){
+ const original=String(input||'').trim();
+ if(!original||/[?؟]/.test(original)||!/(?:^|[\s,;])(?:קצת|הרבה|כמה)(?=$|[\s,;.!])/.test(original))return null;
+ const payload=original.replace(/[.!]+$/,'').replace(/^(?:בבקשה\s+)?(?:תוסיף|תוסיפי|הוסף|הוסיפי|תכניס|תכניסי|להוסיף|תרשום|תרשמי|לרשום)\s+(?:(?:לי|לנו|את|בבקשה)\s+)*/,'').trim();
+ const fragments=payload.split(/(?<!\d),+|,+(?!\d)|;+/).map(x=>x.trim()).filter(Boolean);
+ if(!fragments.length||fragments.length>30)return null;
+ let noted=false;const result=[];
+ for(const fragment of fragments){
+  const prefix=fragment.match(/^(קצת|הרבה|כמה)\s+(.+)$/);
+  const suffix=fragment.match(/^(.+?)\s+(קצת|הרבה|כמה)$/);
+  if(prefix&&suffix)return null;
+  const note=prefix?.[1]||suffix?.[2]||null;
+  const product=prefix?.[2]||suffix?.[1]||fragment;
+  // Don't turn a multi-item fragment into one guessed item.
+  const command=localShoppingCommand(product);
+  if(command?.action!=='add'||command.items?.length!==1)return null;
+  const item=command.items[0];
+  if(!verifiedCatalogName(item.name))return null;
+  if(!item.qty&&productNorm(product)!==productNorm(item.name))return null;
+  if(note)noted=true;
+  result.push({...item,note:note||item.note||null});
+ }
+ return noted?{action:'add',items:result}:null;
+}
+function mergeVagueShoppingNote(existing,incoming){
+ if(!/^(?:קצת|הרבה|כמה)$/.test(String(incoming||'')))return existing;
+ if(!existing)return incoming;
+ const previous=String(existing),old=/(^|;\s*)(?:קצת|הרבה|כמה)(?=\s*(?:;|$))/;
+ return old.test(previous)?previous.replace(old,(_,prefix)=>prefix+incoming):previous+'; '+incoming;
+}
 async function processShoppingCommand(userMsg) {
   if(hasNegatedAdd(userMsg))return negatedAddReply();
+  const vague=vagueNoteCommand(userMsg);if(vague){pendingPriceEdit=null;return vague;}
   const commandAdd=/^(?:תוסיף|תוסיפי|הוסף|הוסיפי|תכניס|תכניסי)\s/;
   const commandUpdate=/^(?:עדכן|תעדכן|תעדכני|שנה|תשנה|תשני)\s/;
   const parts=userMsg.trim().split(/(?:[,;]\s*|\s+)(?:ו\s*)?(?=(?:תוסיף|תוסיפי|הוסף|הוסיפי|תכניס|תכניסי|עדכן|תעדכן|תעדכני|שנה|תשנה|תשני)\s)/);
@@ -2448,7 +2481,7 @@ async function addItemsSeq(cmdItems, onProgress) {
   for (const { name, qty, category, note, budget } of cmdItems) {
     const n = nn(name); if (!n) continue;
     const ex = [...items, ...toAdd].find(i => i.name.toLowerCase() === n.toLowerCase());
-    if (ex) { if(findLesson(n))ex.category=category; skipped.push(n); if (nn(qty)) ex.qty = nn(qty); if(Number.isFinite(budget))ex.budget=budget; ex.done = false; }
+    if (ex) { if(findLesson(n))ex.category=category; skipped.push(n); if (nn(qty)) ex.qty = nn(qty); ex.note=mergeVagueShoppingNote(ex.note,note); if(Number.isFinite(budget))ex.budget=budget; ex.done = false; }
     else toAdd.push({ id: crypto.randomUUID(), name: n, qty: nn(qty), category: nn(category)||'אחר', note: nn(note), budget:Number.isFinite(budget)?budget:null, done: false });
   }
   if(toAdd.length||skipped.length){
@@ -2576,6 +2609,7 @@ localButton.onclick=async()=>{
 }
 async function hybridCommand(text,origin){
  if(hasNegatedAdd(text))return negatedAddReply();
+ const vague=vagueNoteCommand(text);if(vague){pendingPriceEdit=null;lastLocalItem=null;return resolveCartyItems(vague,origin);}
  const fallback=()=>({action:'chat',reply:'לא בוצע שינוי. נסו לכתוב שמות מוצרים וכמויות בלבד.'})
  const previous=lastLocalItem
  lastLocalItem=null
