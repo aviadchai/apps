@@ -2386,6 +2386,11 @@ function parseLocalPriceEdit(msg, rows){
 
 // All grocery and general-list commands run locally. No paid AI API calls.
 function hasNegatedAdd(text){
+ // Exclusions and ambiguous negative modifiers must never become extra items.
+ if(/(?:^|[\s,;])(?:ו[ \t]*[־–-]?[ \t]*)?בלי(?=$|[\s,;.!?؟])/.test(text))return true;
+ // Preserve catalog phrases such as לחם ללא גלוטן; only treat ללא as a standalone clause.
+ if(/(?:^|[,;\n])\s*(?:ו[ \t]*[־–-]?[ \t]*)?ללא(?=$|[\s,;.!?؟])/.test(text))return true;
+ if(/(?:^|[\s,;])(?:ו[ \t]*[־–-]?[ \t]*)?לא[ \t]+(?:רוצ(?:ה|ים|ות)|צרי(?:ך|כה|כים|כות)|מעוניי(?:ן|נת|נים|נות))(?=$|[\s,;.!?؟])/.test(text))return true;
  return /(?:^|[\s,;])(?:ו[ \t]*[־–-]?[ \t]*)?(?:אל|לא)[ \t]+(?:תוסי(?:ף|פי|פו)|להוסיף|תכניס(?:י|ו)?|להכניס|תרש(?:ום|מי|מו)|לרשום|תקנ(?:ה|י|ו)|לקנות|תביא(?:י|ו)?|להביא)(?=$|[\s,;.!?؟])/.test(text);
 }
 function negatedAddReply(){
